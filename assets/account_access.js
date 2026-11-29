@@ -199,15 +199,51 @@ function accountSetupControls(data){
 
 async function accountPost(path,body){
   const started=Date.now();
-  const response=await fetch('https://mp-tenders-api.onrender.com/api/accounts'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',keepalive:path==='/logout'});
-  const data=await response.json().catch(()=>({}));
-  const elapsed=Date.now()-started;
-  window.dashboardAccountTiming={path,milliseconds:Math.round(elapsed),serverTiming:response.headers?.get?.("Server-Timing")||""};
-  if(path==="/signin"||path==="/session")console.info("Account request timing",window.dashboardAccountTiming);
-  if(Number.isFinite(data.server_time))accountClockOffset=data.server_time*1000-Date.now();
-  if(data.code==='maintenance')accountApplyMaintenance();
-  if(!response.ok||!data.ok){const error=new Error(data.message||'Server से जवाब नहीं आया। फिर प्रयास करें।');error.status=response.status;error.code=data.code;throw error}
-  return data;
+  const isLogin=path==='/signin'||path==='/session';
+  // A delayed Render/Apps Script response must not trap users under an endless overlay.
+  // No automatic re-submission: sign-in changes the active session and must remain single-shot.
+  const timeoutMs=isLogin?45000:60000;
+  const controller=new AbortController();
+  const abortTimer=setTimeout(()=>controller.abort(),timeoutMs);
+  const stageTimers=[];
+  const description=visitorNode('accountLoadingDescription');
+  if(path==='/signin' && description && !visitorNode('accountLoginLoading')?.hidden){
+    description.textContent='Mobile और password जाँच रहे हैं…';
+    stageTimers.push(setTimeout(()=>{if(!visitorNode('accountLoginLoading')?.hidden)description.textContent='Server से जवाब मिलने में देरी हो रही है। Login सुरक्षित रूप से जाँच रहे हैं…';},8000));
+    stageTimers.push(setTimeout(()=>{if(!visitorNode('accountLoginLoading')?.hidden)description.textContent='Server व्यस्त है। जवाब न आने पर Login स्क्रीन पर दोबारा कोशिश कर सकेंगे।';},23000));
+  }
+  try{
+    const response=await fetch('https://mp-tenders-api.onrender.com/api/accounts'+path,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body),cache:'no-store',keepalive:path==='/logout',
+      signal:controller.signal
+    });
+    const data=await response.json().catch(()=>({}));
+    const elapsed=Date.now()-started;
+    window.dashboardAccountTiming={path,milliseconds:Math.round(elapsed),serverTiming:response.headers?.get?.("Server-Timing")||""};
+    if(isLogin)console.info('Account request timing',window.dashboardAccountTiming);
+    if(Number.isFinite(data.server_time))accountClockOffset=data.server_time*1000-Date.now();
+    if(data.code==='maintenance')accountApplyMaintenance();
+    if(!response.ok||!data.ok){const error=new Error(data.message||'Server से जवाब नहीं आया। फिर प्रयास करें।');error.status=response.status;error.code=data.code;throw error}
+    return data;
+  }catch(error){
+    if(error?.name==='AbortError'){
+      window.dashboardAccountTiming={path,milliseconds:Date.now()-started,timedOut:true};
+      const timeoutError=new Error('Login server से जवाब नहीं मिला। कृपया दोबारा Sign in करें। यदि पुराना login पूरा हुआ हो, तो Reload से session जाँच सकते हैं।');
+      timeoutError.code='account_timeout';
+      throw timeoutError;
+    }
+    if(error instanceof TypeError && isLogin){
+      const networkError=new Error('Login server उपलब्ध नहीं है। Internet connection जाँचकर फिर प्रयास करें।');
+      networkError.code='account_network';
+      throw networkError;
+    }
+    throw error;
+  }finally{
+    clearTimeout(abortTimer);
+    for(const timer of stageTimers)clearTimeout(timer);
+  }
 }
 function accountEnsureProfile(data){
   if(!data.profile_corrections?.length)return Promise.resolve(data);
@@ -279,6 +315,7 @@ function accountShowLoginLoading(show,name='SignIn'){
   if(gate)gate.inert=show;
   if(show){
     visitorNode('accountLoadingTitle').textContent=name==='SignUp'?'Sign up हो रहा है…':'Sign in हो रहा है…';
+    visitorNode('accountLoadingDescription').textContent='आपका account जाँच रहे हैं।';
     accountLoadingFocus=document.activeElement;visitorNode('accountLoadingTitle')?.focus?.();
     overlay.onkeydown=event=>{
       if(event.key!=='Tab')return;
