@@ -1,5 +1,5 @@
 {
-  "status": "running",
+  "status": "completed",
   "github_run_id": "46415855867",
   "github_run_number": "264",
   "github_commit_sha": "5fc39e1644298a76f1f7b51411758b8476409e6c",
@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-11-30T12:09:54.130627+00:00",
   "success": 4807,
-  "failed": 7,
+  "failed": 14,
   "success_ids": [
     "2023_UAD_255288_17",
     "2023_UAD_272419_2",
@@ -4824,18 +4824,24 @@
   ],
   "failed_ids": [
     "2026_DC_550008_1",
+    "2026_MKVVC_547160_1",
+    "2026_MPPGC_536969_1",
     "2026_MPTB_547378_1",
+    "2026_PKVVC_548375_1",
+    "2026_PWDRB_474498_5",
+    "2026_STDC_552210_1",
     "2026_UAD_542782_1",
+    "2026_UAD_542783_1",
     "2026_UAD_544952_1",
     "2026_UAD_544953_1",
     "2026_UAD_545303_1",
-    "2026_UAD_545304_1"
+    "2026_UAD_545304_1",
+    "2026_UAD_550995_1"
   ],
   "skipped_ids": [],
   "pending_ids": [
     "2026_CU_546825_1",
     "2026_CU_550168_1",
-    "2026_PKVVC_548375_1",
     "2026_PSNSU_550377_1"
   ],
   "last_successful_tender_id": "",
@@ -4843,108 +4849,73 @@
     {
       "Tender ID": "2026_MPTB_547378_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_UAD_545304_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_UAD_544953_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_UAD_544952_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_UAD_542782_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_UAD_545303_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_DC_550008_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_UAD_542783_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_PWDRB_474498_5",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_MPPGC_536969_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_STDC_552210_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_UAD_550995_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_PKVVC_548375_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
+      "retry_pass": true
     },
     {
       "Tender ID": "2026_MKVVC_547160_1",
       "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": false
-    },
-    {
-      "Tender ID": "2026_MPTB_547378_1",
-      "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": true
-    },
-    {
-      "Tender ID": "2026_UAD_545304_1",
-      "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": true
-    },
-    {
-      "Tender ID": "2026_UAD_544953_1",
-      "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": true
-    },
-    {
-      "Tender ID": "2026_UAD_544952_1",
-      "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": true
-    },
-    {
-      "Tender ID": "2026_UAD_542782_1",
-      "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": true
-    },
-    {
-      "Tender ID": "2026_UAD_545303_1",
-      "error": "RuntimeError: Search Tender input not found",
-      "retry_pass": true
-    },
-    {
-      "Tender ID": "2026_DC_550008_1",
-      "error": "RuntimeError: Search Tender input not found",
       "retry_pass": true
     }
   ],
-  "updated_at": "2026-11-30T12:11:48.339715+00:00"
+  "updated_at": "2026-11-30T12:12:24.197671+00:00"
 }
