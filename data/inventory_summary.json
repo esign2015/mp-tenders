@@ -2,13 +2,13 @@
   "policy_version": "official-portal-v1",
   "live_verification": {
     "status": "mismatch",
-    "checked_at": "2026-12-03T08:13:00.699176+05:30",
-    "snapshot_at": "2026-12-02T17:33:56.175681+05:30",
+    "checked_at": "2026-12-03T08:14:40.850406+05:30",
+    "snapshot_at": "2026-12-03T08:13:53.663047+05:30",
     "inventory_source": "cached-snapshot",
     "portal_tender_count": 5006,
-    "verified_unique_ids": 4810,
+    "verified_unique_ids": 4568,
     "dashboard_live_count": 3712,
-    "closed_or_cancelled_count": 242,
+    "closed_or_cancelled_count": 0,
     "excluded_master_only_live_count": 1,
     "excluded_master_only_live_ids": [
       "2026_UAD_548587_1"
@@ -873,11 +873,14 @@
       "2026_WRD_541543_1"
     ],
     "errors": [
+      "Organisation count mismatch: Directorate Farmer Welfare And Agriculture Development",
       "Organisation count mismatch: Directorate of Health Services",
       "Organisation count mismatch: Directorate of Medical Education",
       "Organisation count mismatch: Directorate of Technical Education",
+      "Organisation count mismatch: Directorate Of Women and Child Development",
       "Organisation count mismatch: Directorate Urban Administration and Development",
       "Organisation count mismatch: Director General of Prisons and Correctional Services",
+      "Organisation count mismatch: Engineer-in-Chief - Water Resources Department",
       "Organisation count mismatch: High Court of Madhya Pradesh",
       "Organisation count mismatch: Madhya Pradesh Paschim Kshetra Vidyut Vitran Company Ltd",
       "Organisation count mismatch: Madhya Pradesh Poorv Kshetra Vidyut Vitaran Company Limited",
@@ -885,6 +888,7 @@
       "Organisation count mismatch: Maharaja Chhatrasal Bundelkhand University",
       "Organisation count mismatch: MP Forest Department",
       "Organisation count mismatch: MP Industrial Development Corporation Limited",
+      "Organisation count mismatch: MP Laghu Udyog Nigam Ltd",
       "Organisation count mismatch: MP Police Housing and Infrastructure Development Corporation Ltd",
       "Organisation count mismatch: MP State Agricultural Marketing Board",
       "Organisation count mismatch: MP State Co-Operative Housing Federation Ltd",
@@ -901,12 +905,12 @@
     "counts_match": false,
     "overnight_policy": "Keep verified inventory from 19:00 through 09:00; replace only with a new verified copy"
   },
-  "updated_at": "2026-12-03T02:43:01.618632+00:00",
+  "updated_at": "2026-12-03T02:44:41.945344+00:00",
   "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
   "organisation_count": 91,
   "portal_tender_count": 5006,
-  "copied_tenders": 4810,
-  "detail_complete": 3954,
+  "copied_tenders": 4568,
+  "detail_complete": 3712,
   "detail_failed": 282,
   "detail_skipped": 0,
   "detail_pending": 574,
@@ -982,8 +986,8 @@
       "serial": "7",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 1,
-      "copied_tenders": 1,
-      "detail_complete": 1,
+      "copied_tenders": 0,
+      "detail_complete": 0,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 0
@@ -1026,8 +1030,8 @@
       "serial": "11",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 57,
-      "copied_tenders": 56,
-      "detail_complete": 45,
+      "copied_tenders": 52,
+      "detail_complete": 41,
       "detail_failed": 4,
       "detail_skipped": 0,
       "detail_pending": 7
@@ -1125,8 +1129,8 @@
       "serial": "20",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 2,
-      "copied_tenders": 2,
-      "detail_complete": 2,
+      "copied_tenders": 1,
+      "detail_complete": 1,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 0
@@ -1136,8 +1140,8 @@
       "serial": "21",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 3154,
-      "copied_tenders": 3033,
-      "detail_complete": 2643,
+      "copied_tenders": 2842,
+      "detail_complete": 2452,
       "detail_failed": 230,
       "detail_skipped": 0,
       "detail_pending": 160
@@ -1180,8 +1184,8 @@
       "serial": "25",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 69,
-      "copied_tenders": 69,
-      "detail_complete": 63,
+      "copied_tenders": 67,
+      "detail_complete": 61,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 6
@@ -1367,8 +1371,8 @@
       "serial": "42",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 44,
-      "copied_tenders": 40,
-      "detail_complete": 16,
+      "copied_tenders": 38,
+      "detail_complete": 14,
       "detail_failed": 1,
       "detail_skipped": 0,
       "detail_pending": 23
@@ -1521,8 +1525,8 @@
       "serial": "56",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 70,
-      "copied_tenders": 68,
-      "detail_complete": 55,
+      "copied_tenders": 67,
+      "detail_complete": 54,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 13
@@ -1543,8 +1547,8 @@
       "serial": "58",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 19,
-      "copied_tenders": 17,
-      "detail_complete": 14,
+      "copied_tenders": 16,
+      "detail_complete": 13,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 3
@@ -1554,8 +1558,8 @@
       "serial": "59",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 7,
-      "copied_tenders": 7,
-      "detail_complete": 7,
+      "copied_tenders": 5,
+      "detail_complete": 5,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 0
@@ -1774,8 +1778,8 @@
       "serial": "79",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 57,
-      "copied_tenders": 56,
-      "detail_complete": 46,
+      "copied_tenders": 47,
+      "detail_complete": 37,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 10
@@ -1796,8 +1800,8 @@
       "serial": "81",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 294,
-      "copied_tenders": 268,
-      "detail_complete": 193,
+      "copied_tenders": 241,
+      "detail_complete": 166,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 75
@@ -1851,8 +1855,8 @@
       "serial": "86",
       "snapshot_at": "2026-11-27T22:17:45.077103+00:00",
       "portal_tender_count": 90,
-      "copied_tenders": 89,
-      "detail_complete": 56,
+      "copied_tenders": 88,
+      "detail_complete": 55,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 33
@@ -1913,7 +1917,7 @@
       "detail_pending": 3
     }
   ],
-  "organisation_count_mismatches": 22,
+  "organisation_count_mismatches": 26,
   "legacy_verification_pending": 0,
   "missing_district_count": 847,
   "missing_district_ids": [
@@ -2765,8 +2769,8 @@
     "2026_WRD_541541_1",
     "2026_WRD_541543_1"
   ],
-  "known_pincode_count": 310,
-  "department_count": 225,
+  "known_pincode_count": 306,
+  "department_count": 221,
   "missing_pincode_count": 856,
   "missing_pincode_ids": [
     "2023_UAD_312847_7",
