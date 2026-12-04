@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-04T07:27:41.679392+00:00",
   "success": 3399,
-  "failed": 54,
+  "failed": 95,
   "success_ids": [
     "2023_UAD_255288_17",
     "2023_UAD_272419_2",
@@ -3416,13 +3416,19 @@
   ],
   "failed_ids": [
     "2026_DME_551692_1",
+    "2026_DoA_552076_1",
     "2026_MMPSU_548099_1",
     "2026_MPLUN_552245_1",
+    "2026_MPPKV_551791_1",
+    "2026_MPPKV_551806_1",
+    "2026_MPPKV_551833_1",
+    "2026_MPPTC_548373_1",
     "2026_MPP_549764_1",
     "2026_MPRRD_551853_1",
     "2026_MPRRD_551853_10",
     "2026_MPRRD_551853_11",
     "2026_MPRRD_551853_12",
+    "2026_MPRRD_551853_13",
     "2026_MPRRD_551853_14",
     "2026_MPRRD_551853_15",
     "2026_MPRRD_551853_16",
@@ -3441,6 +3447,19 @@
     "2026_MPRRD_551853_7",
     "2026_MPRRD_551853_8",
     "2026_MPRRD_551853_9",
+    "2026_PKVVC_552128_1",
+    "2026_PWDRB_552149_1",
+    "2026_PWPIU_539847_2",
+    "2026_PWPIU_552115_1",
+    "2026_PWPIU_552206_1",
+    "2026_PWPIU_552366_1",
+    "2026_PWPIU_552395_1",
+    "2026_PWPIU_552419_1",
+    "2026_PWPIU_552420_1",
+    "2026_PWPIU_552460_1",
+    "2026_PWPIU_552544_1",
+    "2026_PWPIU_552553_1",
+    "2026_PWPIU_552576_1",
     "2026_UAD_502991_7",
     "2026_UAD_503302_4",
     "2026_UAD_503335_4",
@@ -3462,13 +3481,35 @@
     "2026_UAD_530704_3",
     "2026_UAD_533463_2",
     "2026_UAD_540768_3",
+    "2026_UAD_544141_2",
     "2026_UAD_545971_2",
     "2026_UAD_548545_1",
+    "2026_UAD_548547_1",
+    "2026_UAD_548550_1",
+    "2026_UAD_548764_1",
+    "2026_UAD_548772_1",
+    "2026_UAD_548783_1",
+    "2026_UAD_548811_1",
+    "2026_UAD_548871_1",
+    "2026_UAD_548904_1",
+    "2026_UAD_548912_1",
+    "2026_UAD_549196_1",
+    "2026_UAD_549204_1",
+    "2026_UAD_549207_1",
+    "2026_UAD_549219_1",
+    "2026_UAD_549246_1",
+    "2026_UAD_549265_1",
+    "2026_UAD_549630_1",
+    "2026_UAD_549636_1",
     "2026_UAD_550905_1",
     "2026_UAD_550912_1",
     "2026_UAD_550916_1",
     "2026_UAD_550972_1",
-    "2026_UAD_551465_1"
+    "2026_UAD_551465_1",
+    "2026_UAD_551756_1",
+    "2026_UAD_551769_1",
+    "2026_UAD_552101_1",
+    "2026_UAD_552112_1"
   ],
   "skipped_ids": [],
   "pending_ids": [
@@ -7655,7 +7696,212 @@
       "Tender ID": "2026_UAD_504479_3",
       "error": "RuntimeError: Search Tender input not found",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548547_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_544141_2",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_551769_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_551756_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548550_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552112_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPKV_551833_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552101_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPRRD_551853_13",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPKV_551806_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPKV_551791_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548772_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548764_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548783_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548904_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPTC_548373_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548811_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548871_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWDRB_552149_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549207_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548912_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549196_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549204_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549265_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552206_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549219_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549246_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552115_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552419_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_539847_2",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552395_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552544_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552366_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PKVVC_552128_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552460_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552420_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552576_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549636_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_PWPIU_552553_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoA_552076_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549630_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-04T07:56:20.898503+00:00"
+  "updated_at": "2026-12-04T07:58:24.137701+00:00"
 }
