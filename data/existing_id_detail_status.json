@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-06T02:51:35.372149+00:00",
   "success": 2852,
-  "failed": 173,
+  "failed": 184,
   "success_ids": [
     "2023_UAD_255288_17",
     "2023_UAD_272419_2",
@@ -2935,7 +2935,18 @@
     "2026_DHS_548642_1",
     "2026_DHS_548643_1",
     "2026_DHS_548649_1",
+    "2026_DHS_548706_1",
+    "2026_DHS_548710_1",
     "2026_DHS_548722_1",
+    "2026_DHS_549186_1",
+    "2026_DHS_549187_1",
+    "2026_DHS_549188_1",
+    "2026_DHS_549231_1",
+    "2026_DHS_549531_1",
+    "2026_DHS_549626_1",
+    "2026_DHS_550083_1",
+    "2026_DHS_550084_1",
+    "2026_DME_538586_2",
     "2026_DME_551692_1",
     "2026_DoA_552076_1",
     "2026_MMPSU_548099_1",
@@ -3044,19 +3055,8 @@
   ],
   "skipped_ids": [],
   "pending_ids": [
-    "2026_DHS_548706_1",
-    "2026_DHS_548710_1",
-    "2026_DHS_549186_1",
-    "2026_DHS_549187_1",
-    "2026_DHS_549188_1",
-    "2026_DHS_549231_1",
-    "2026_DHS_549531_1",
-    "2026_DHS_549626_1",
     "2026_DHS_549634_1",
-    "2026_DHS_550083_1",
-    "2026_DHS_550084_1",
     "2026_DME_536420_1",
-    "2026_DME_538586_2",
     "2026_DME_538587_2",
     "2026_DME_538588_2",
     "2026_DME_543519_2",
@@ -8301,7 +8301,62 @@
       "Tender ID": "2026_DHS_548722_1",
       "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_548706_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_548710_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_549188_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_549186_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_549187_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_549626_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_549231_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_549531_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_538586_2",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_550084_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_550083_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-06T04:56:02.850844+00:00"
+  "updated_at": "2026-12-06T04:58:08.925320+00:00"
 }
