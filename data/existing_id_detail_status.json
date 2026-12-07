@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-07T01:20:49.068099+00:00",
   "success": 2852,
-  "failed": 50,
+  "failed": 61,
   "success_ids": [
     "2023_UAD_255288_17",
     "2023_UAD_272419_2",
@@ -2871,6 +2871,7 @@
     "2026_DME_551692_1",
     "2026_MMPSU_548099_1",
     "2026_MPLUN_552245_1",
+    "2026_MPPKV_551791_1",
     "2026_MPP_549764_1",
     "2026_MPRRD_551853_1",
     "2026_MPRRD_551853_10",
@@ -2894,6 +2895,7 @@
     "2026_MPRRD_551853_7",
     "2026_MPRRD_551853_8",
     "2026_MPRRD_551853_9",
+    "2026_MPSCS_552379_1",
     "2026_UAD_502991_7",
     "2026_UAD_503302_4",
     "2026_UAD_503335_4",
@@ -2908,16 +2910,25 @@
     "2026_UAD_504433_3",
     "2026_UAD_504449_3",
     "2026_UAD_504466_3",
+    "2026_UAD_504479_3",
     "2026_UAD_509478_4",
     "2026_UAD_523371_5",
     "2026_UAD_523413_5",
+    "2026_UAD_530704_3",
+    "2026_UAD_533463_2",
     "2026_UAD_544141_2",
     "2026_UAD_545971_2",
+    "2026_UAD_548545_1",
+    "2026_UAD_548547_1",
+    "2026_UAD_548550_1",
     "2026_UAD_550905_1",
     "2026_UAD_550912_1",
     "2026_UAD_550916_1",
     "2026_UAD_550972_1",
-    "2026_UAD_551465_1"
+    "2026_UAD_551465_1",
+    "2026_UAD_551756_1",
+    "2026_UAD_551769_1",
+    "2026_UAD_552101_1"
   ],
   "skipped_ids": [],
   "pending_ids": [
@@ -7631,7 +7642,62 @@
       "Tender ID": "2026_UAD_544141_2",
       "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_533463_2",
+      "error": "Error: Page.goto: Navigation to \"https://mptenders.gov.in/nicgep/app\" is interrupted by another navigation to \"chrome-error://chromewebdata/\"\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_504479_3",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_530704_3",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548550_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548545_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_551756_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_551769_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPKV_551791_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548547_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552101_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPSCS_552379_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-07T02:49:59.121877+00:00"
+  "updated_at": "2026-12-07T02:52:00.021967+00:00"
 }
