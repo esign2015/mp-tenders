@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-07T01:20:49.068099+00:00",
   "success": 2852,
-  "failed": 182,
+  "failed": 195,
   "success_ids": [
     "2023_UAD_255288_17",
     "2023_UAD_272419_2",
@@ -2944,8 +2944,21 @@
     "2026_DHS_549231_1",
     "2026_DHS_549531_1",
     "2026_DHS_549626_1",
+    "2026_DHS_549634_1",
+    "2026_DHS_550083_1",
     "2026_DHS_550084_1",
+    "2026_DME_536420_1",
+    "2026_DME_538586_2",
+    "2026_DME_538587_2",
+    "2026_DME_538588_2",
+    "2026_DME_543519_2",
+    "2026_DME_543531_2",
+    "2026_DME_543542_2",
     "2026_DME_551692_1",
+    "2026_DPI_548675_1",
+    "2026_DPI_548677_1",
+    "2026_DPI_548679_1",
+    "2026_DPI_548681_1",
     "2026_DoA_552076_1",
     "2026_MMPSU_548099_1",
     "2026_MPHID_551550_1",
@@ -3053,19 +3066,6 @@
   ],
   "skipped_ids": [],
   "pending_ids": [
-    "2026_DHS_549634_1",
-    "2026_DHS_550083_1",
-    "2026_DME_536420_1",
-    "2026_DME_538586_2",
-    "2026_DME_538587_2",
-    "2026_DME_538588_2",
-    "2026_DME_543519_2",
-    "2026_DME_543531_2",
-    "2026_DME_543542_2",
-    "2026_DPI_548675_1",
-    "2026_DPI_548677_1",
-    "2026_DPI_548679_1",
-    "2026_DPI_548681_1",
     "2026_DPI_548682_1",
     "2026_DPI_548834_1",
     "2026_DPI_549376_1",
@@ -8346,7 +8346,72 @@
       "Tender ID": "2026_DHS_550084_1",
       "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_549634_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_536420_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_538586_2",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_543519_2",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DHS_550083_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_543531_2",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_538587_2",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DPI_548679_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_538588_2",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DPI_548681_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_543542_2",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DPI_548675_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DPI_548677_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-07T03:12:49.863677+00:00"
+  "updated_at": "2026-12-07T03:14:53.557509+00:00"
 }
