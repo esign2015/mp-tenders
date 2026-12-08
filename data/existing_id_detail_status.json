@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-08T08:52:10.163924+00:00",
   "success": 2378,
-  "failed": 427,
+  "failed": 437,
   "success_ids": [
     "2023_UAD_255288_17",
     "2023_UAD_272419_2",
@@ -2724,6 +2724,16 @@
     "2026_MPPGC_511602_2",
     "2026_MPPGC_511650_2",
     "2026_MPPGC_517092_2",
+    "2026_MPPGC_520027_2",
+    "2026_MPPGC_520029_1",
+    "2026_MPPGC_520306_1",
+    "2026_MPPGC_521837_1",
+    "2026_MPPGC_522062_1",
+    "2026_MPPGC_523768_1",
+    "2026_MPPGC_524875_1",
+    "2026_MPPGC_525492_1",
+    "2026_MPPGC_526048_1",
+    "2026_MPPGC_526443_2",
     "2026_MPPKV_551791_1",
     "2026_MPPKV_551806_1",
     "2026_MPPKV_551833_1",
@@ -2824,16 +2834,6 @@
   ],
   "skipped_ids": [],
   "pending_ids": [
-    "2026_MPPGC_520027_2",
-    "2026_MPPGC_520029_1",
-    "2026_MPPGC_520306_1",
-    "2026_MPPGC_521837_1",
-    "2026_MPPGC_522062_1",
-    "2026_MPPGC_523768_1",
-    "2026_MPPGC_524875_1",
-    "2026_MPPGC_525492_1",
-    "2026_MPPGC_526048_1",
-    "2026_MPPGC_526443_2",
     "2026_MPPGC_527565_1",
     "2026_MPPGC_527673_1",
     "2026_MPPGC_527983_1",
@@ -9568,7 +9568,57 @@
       "Tender ID": "2026_MPPGC_511650_2",
       "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_520027_2",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_522062_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_520029_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_520306_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_526048_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_521837_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_523768_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_524875_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_525492_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_526443_2",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-08T12:02:56.351518+00:00"
+  "updated_at": "2026-12-08T12:05:04.744710+00:00"
 }
