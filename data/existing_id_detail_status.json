@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-07T23:54:58.400675+00:00",
   "success": 2378,
-  "failed": 199,
+  "failed": 211,
   "success_ids": [
     "2023_UAD_255288_17",
     "2023_UAD_272419_2",
@@ -2489,15 +2489,27 @@
     "2026_DPI_548834_1",
     "2026_DPI_549376_1",
     "2026_DPI_552233_1",
+    "2026_DTCP_519708_1",
     "2026_DTCP_541006_1",
     "2026_DTCP_543285_1",
     "2026_DTCP_545750_1",
     "2026_DTCP_545774_1",
     "2026_DTCP_545826_1",
+    "2026_DTCP_547013_1",
     "2026_DTCP_547472_1",
     "2026_DTCP_548475_1",
     "2026_DTCP_548737_1",
+    "2026_DTCP_548740_1",
+    "2026_DTE_546099_1",
     "2026_DoA_552076_1",
+    "2026_DoPR_545503_1",
+    "2026_DoPR_545506_1",
+    "2026_DoPR_545510_1",
+    "2026_DoPR_545512_1",
+    "2026_DoPR_545516_1",
+    "2026_DoPR_545518_1",
+    "2026_DoPR_545527_1",
+    "2026_DoPR_545528_1",
     "2026_MMPSU_548099_1",
     "2026_MPHID_551550_1",
     "2026_MPHID_551675_1",
@@ -2596,22 +2608,10 @@
   ],
   "skipped_ids": [],
   "pending_ids": [
-    "2026_DTCP_519708_1",
-    "2026_DTCP_547013_1",
-    "2026_DTCP_548740_1",
-    "2026_DTE_546099_1",
-    "2026_DoPR_545503_1",
-    "2026_DoPR_545506_1",
-    "2026_DoPR_545510_1",
-    "2026_DoPR_545512_1",
-    "2026_DoPR_545516_1",
-    "2026_DoPR_545518_1",
     "2026_DoPR_545522_1",
     "2026_DoPR_545524_1",
     "2026_DoPR_545525_1",
     "2026_DoPR_545526_1",
-    "2026_DoPR_545527_1",
-    "2026_DoPR_545528_1",
     "2026_DoPR_545529_1",
     "2026_DoPR_545531_1",
     "2026_DoPR_545533_1",
@@ -7949,7 +7949,67 @@
       "Tender ID": "2026_DTCP_545826_1",
       "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DTCP_519708_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DTCP_547013_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545503_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DTCP_548740_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545516_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545506_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DTE_546099_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545510_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545518_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545512_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545527_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_545528_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-08T01:25:38.677476+00:00"
+  "updated_at": "2026-12-08T01:27:40.768067+00:00"
 }
