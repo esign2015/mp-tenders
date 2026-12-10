@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SAR MP Tender Collector",
+  "version": "0.1.0",
+  "description": "Operator-assisted collection of tender lists and visible detail fields; export Excel-compatible CSV.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "downloads",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://mptenders.gov.in/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
