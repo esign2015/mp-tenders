@@ -19,7 +19,7 @@ from nightly_cleanup import parse_dt
 SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
 FIELDS = set(("Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
               "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
-              "Location|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|"
+              "Location|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
               "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial").split("|"))
 
 
@@ -34,7 +34,7 @@ def parse_workbook(raw):
         if not set(SHEETS[:3]).issubset(book.sheetnames):
             raise ValueError("Collector की दैनिक Excel चुनें।")
         data = {}
-        for name in SHEETS + ("Closing By Date",):
+        for name in SHEETS + ("Closing By Date","Closing Calendar"):
             rows = iter(book[name].values) if name in book.sheetnames else iter(())
             keys = list(next(rows, ()))
             result = []
@@ -49,6 +49,9 @@ def parse_workbook(raw):
                         raise ValueError("Invalid Tender ID.")
                     if not parse_dt(row.get("Closing Date")):
                         raise ValueError("Invalid Closing Date for "+row["Tender ID"])
+                elif name == "Closing Calendar":
+                    if not re.fullmatch(r"20\\d{2}-\\d{2}-\\d{2}",row.get("Closing Date","")) or not row.get("Calendar Count","").isdigit():
+                        raise ValueError("Invalid calendar count.")
                 elif name == SHEETS[2]:
                     if not row.get("Organisation Name") or not row.get("Tender Count","").isdigit():
                         raise ValueError("Invalid organisation count.")
@@ -95,6 +98,7 @@ def merge(data, root):
     now=datetime.now(timezone.utc).isoformat()
     active, corri, orgs, checks=(data[n] for n in SHEETS)
     closing=data.get("Closing By Date",[])
+    calendar=data.get("Closing Calendar",[])
     listing={}
     active_objects={id(r) for r in active}
     for incoming in sorted(active+corri+closing,key=lambda r:r.get("Collected At","")):
@@ -134,7 +138,20 @@ def merge(data, root):
     prior_time=parse_dt(previous_snapshot.get("snapshot_at"))
     if verified and prior_time and min(parse_dt(r["Collected At"]) for r in active+orgs)<prior_time:
         verified=False
-    audit={"updated_at":now,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),
+    # Calendar counts are independent hints, not proof of identical portal filters.
+    from collections import defaultdict
+    calendar_counts=defaultdict(int)
+    for row in active:
+        parsed=parse_dt(row.get("Closing Date"))
+        if parsed:calendar_counts[parsed.date().isoformat()]+=1
+    calendar_differences={}
+    for row in calendar:
+        date=row["Closing Date"]
+        actual=calendar_counts.get(date,0)
+        expected=int(row["Calendar Count"])
+        if actual!=expected:
+            calendar_differences[date]={"calendar":expected,"active_extracted":actual,"difference":expected-actual}
+    audit={"updated_at":now,"calendar_dates_checked":len(calendar),"calendar_differences":calendar_differences,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),
            "organisation_portal_total":sum(totals.values()),"verified":verified,
            "differences":{org:{"portal":totals.get(org),"copied":copied[org]} for org in totals.keys()|copied.keys() if totals.get(org)!=copied[org]}}
     (root/"data/collector_import.json").write_text(json.dumps(audit,ensure_ascii=False))
