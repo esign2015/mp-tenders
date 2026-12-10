@@ -19,7 +19,7 @@ from nightly_cleanup import parse_dt
 SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
 FIELDS = set(("Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
               "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
-              "Location|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
+              "Location|BOQ File Name|BOQ ZIP Name|BOQ File Name Source|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
               "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial|All Detail Fields|Detail Sections|Tender Documents|Cover Information|Online Bankers|Total Fee|Tender Category|Tender Type|Form of Contract|No. of Covers|Payment Mode|Tender Fee Exemption|EMD Exemption|EMD Fee Type|EMD Percentage|Period of Work|Tender Inviting Authority|Tender Inviting Authority Address|Status First Observed|Status Date Verified|Tender Status").split("|"))
 
 
