@@ -97,7 +97,7 @@
         mode!=="org" && /tender id/i.test(tr.innerText)&&/organisation chain/i.test(tr.innerText));
       if(!header)continue;
       const labels=[...header.cells].map(c=>clean(c.innerText).toLowerCase());
-      if(mode!=="org" && (labels.some(h=>h.includes("corrigendum"))!== (mode==="corri")))continue;
+      if(mode==="corri" && !/corrigendum/i.test(document.body.innerText.slice(0,3500)))continue;
       const results=[];
       for(const tr of rows.slice(rows.indexOf(header)+1)){
         const c=[...tr.cells].map(e=>clean(e.innerText));
@@ -114,6 +114,11 @@
           "Organisation Chain":col(/organisation chain/),"Published Date":col(/published/),
           "Closing Date":col(/closing/),"Opening Date":col(/opening/)};
         if(mode==="corri")row.Corrigendum=col(/corrigendum/)||"Yes";
+        if(mode==="cancelled"||mode==="retender"){
+          row["Tender Status"]=mode==="cancelled"?"Cancelled":"Retender";
+          row["Status First Observed"]=new Date().toISOString();
+          row["Status Date Verified"]="No";
+        }
         const controls=[...tr.querySelectorAll("a,button,[role=button],img[title],i[title]")].filter(visible);
         const view=controls.find(e=>/view/i.test([e.innerText,e.title,e.ariaLabel].join(" ")))||
           (mode==="active"?tr.cells[tr.cells.length-1]?.querySelector("a,button,[role=button]"):null);
@@ -215,7 +220,17 @@
     if(msg.action==="pause"){const run=read();if(run){run.running=false;save(run);}status("संग्रह रोका गया। Start से आगे जारी कर सकते हैं।");reply("संग्रह रोका गया; डेटा सुरक्षित है।");return;}
     if(msg.action!=="start")return;
     const previous=read();
-    if(!["active","corri","org"].includes(msg.mode)){reply("सूची चुनें।");return;}
+    if(!["active","corri","org","cancelled","retender"].includes(msg.mode)){reply("सूची चुनें।");return;}
+    if(["cancelled","retender"].includes(msg.mode)){
+      if(!/CancelledTenderLists/i.test(location.href)){reply("Cancelled/Retender पेज खोलें।");return;}
+      const desired=msg.mode==="cancelled"?"cancelled":"retender";
+      const dropdown=[...document.querySelectorAll("select,input,[role=combobox]")].find(e=>visible(e)&&
+        (/tender status/i.test(clean(e.closest("div")?.innerText).slice(0,120))||
+         /cancelled|retender/i.test(e.value||"")));
+      if(dropdown && !clean(dropdown.value).toLowerCase().includes(desired)){
+        reply("पहले Tender Status में "+desired+" चुनकर CAPTCHA भरें और Search करें।");return;
+      }
+    }
     const pending=/TenderInfoDetails/i.test(location.href)&&previous?.mode===msg.mode?previous.pending:"";
     save({mode:msg.mode,listOnly:msg.listOnly,date:day(),running:true,pending,wait:"",page:previous?.mode===msg.mode?previous.page||0:0,seen:previous?.mode===msg.mode?previous.seen||0:0,since:Date.now()});
     reply("संग्रह जारी है।");tick();
