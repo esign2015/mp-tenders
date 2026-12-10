@@ -1,0 +1,34 @@
+{
+  "name": "MP Tenders cloud browser",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "features": {
+    "ghcr.io/devcontainers/features/desktop-lite:1": {}
+  },
+  "forwardPorts": [
+    6080
+  ],
+  "portsAttributes": {
+    "6080": {
+      "label": "MP Tenders private desktop",
+      "onAutoForward": "silent",
+      "visibility": "private"
+    },
+    "5901": {
+      "onAutoForward": "ignore"
+    }
+  },
+  "postCreateCommand": "python3 -m venv /home/codespace/.local/share/mp-browser-python && /home/codespace/.local/share/mp-browser-python/bin/pip install playwright openpyxl requests && /home/codespace/.local/share/mp-browser-python/bin/playwright install --with-deps chromium",
+  "postStartCommand": "bash scripts/start_cloud_browser.sh",
+  "customizations": {
+    "codespaces": {
+      "repositories": {
+        "esign2015/mp-tenders": {
+          "permissions": {
+            "contents": "write",
+            "actions": "write"
+          }
+        }
+      }
+    }
+  }
+}

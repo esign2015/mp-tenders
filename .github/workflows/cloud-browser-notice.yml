@@ -1,0 +1,38 @@
+name: Cloud browser private Telegram notice
+on:
+  workflow_dispatch:
+    inputs:
+      desktop:
+        required: true
+        type: string
+      mode:
+        required: true
+        type: choice
+        options: [active, corri, org]
+permissions:
+  contents: read
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install requests
+      - name: Send the owner the private desktop link
+        env:
+          DESKTOP: ${{ inputs.desktop }}
+          MODE: ${{ inputs.mode }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          PYTHONPATH: backend
+        run: |
+          python - <<'PY'
+          import os,re
+          from signup_alerts import configured_call, private_destination
+          name=os.environ["DESKTOP"]
+          if not re.fullmatch("[a-z0-9-]{1,100}",name): raise ValueError("Invalid codespace name")
+          mode={"active":"Active Tenders","corri":"Corrigendum","org":"Organisation Count"}[os.environ["MODE"]]
+          dest=private_destination(configured_call,os.getenv("TELEGRAM_ADMIN_CHAT_ID",""))
+          configured_call("sendMessage",chat_id=dest,text=mode+" का क्लाउड ब्राउज़र खोलें। पोर्टल पर CAPTCHA दिखे तो भरकर Search दबाएँ।",reply_markup={"inline_keyboard":[[{"text":"निजी ब्राउज़र खोलें","url":f"https://{name}-6080.app.github.dev/vnc.html?autoconnect=true&resize=scale"}]]})
+          PY

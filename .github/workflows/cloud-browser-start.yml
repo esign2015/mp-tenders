@@ -1,0 +1,31 @@
+name: Start private MP Tenders browser
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 13 * * *' # 7:05 PM India
+permissions: {}
+jobs:
+  start:
+    if: vars.MP_TENDER_CODESPACE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Resume the configured collector
+        env:
+          GH_TOKEN: ${{ secrets.MP_CODESPACE_START_TOKEN }}
+          DESKTOP: ${{ vars.MP_TENDER_CODESPACE }}
+        run: |
+          set -eu
+          [[ "$DESKTOP" =~ ^[a-z0-9-]+$ ]]
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Set the repository secret MP_CODESPACE_START_TOKEN to enable automatic startup."
+            exit 1
+          fi
+          repo=$(gh api "user/codespaces/$DESKTOP" --jq .repository.full_name)
+          [[ "$repo" == "$GITHUB_REPOSITORY" ]]
+          state=$(gh api "user/codespaces/$DESKTOP" --jq .state)
+          case "$state" in
+            Shutdown) gh api -X POST "user/codespaces/$DESKTOP/start" --silent ;;
+            Available|Starting) echo "Collector desktop is already running." ;;
+            *) echo "Cannot start desktop in state $state"; exit 1 ;;
+          esac
