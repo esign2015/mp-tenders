@@ -23,7 +23,8 @@ on:
     - cron: "30 12 * * *"    # 6:00 PM IST
     - cron: "35 13 * * *"    # 7:05 PM IST
     - cron: "25 3 * * *"     # 8:55 AM IST — morning snapshot
-    - cron: "0 14 * * *"     # 7:30 PM IST — evening-only corrigendum check
+    - cron: "30 2 * * *"     # 8:00 AM IST — morning corrigendum check
+    - cron: "0 14 * * *"     # 7:30 PM IST — evening corrigendum check
 
 permissions:
   contents: write
@@ -785,7 +786,7 @@ jobs:
           python backend/publish_data_checkpoint.py data/evening_detail_completion.json
 
   corrigendum_watch:
-    if: github.event_name == 'schedule' && (github.event.schedule == '0 14 * * *')
+    if: github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '0 14 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
