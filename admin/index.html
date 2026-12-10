@@ -66,6 +66,13 @@ button.secondary{background:#e8f3fa;color:#03638c;border-color:#cce6f3}button.se
 
   <div class="management-grid">
   <div class="card data-controls">
+    <h2>MP Tenders Collector</h2><a href="../downloads/MP_Tender_Collector_0.2.0.zip" download>Chrome Extension डाउनलोड करें</a>
+    <p>Active Tenders, Corrigendum और Organisation Counts की दैनिक Excel चुनें।</p>
+    <input type="file" id="collectorFile" accept=".xlsx"><button id="collectorUpload" type="button">Excel अपलोड करें</button>
+    <p id="collectorMessage" role="status"></p><a href="https://github.com/esign2015/mp-tenders/actions/workflows/collector-import.yml" target="_blank" rel="noopener">Import की स्थिति</a>
+    · <a href="https://raw.githubusercontent.com/esign2015/mp-tenders/tender-data/data/collector_import.json" target="_blank" rel="noopener">पिछला count मिलान</a>
+  </div>
+  <div class="card data-controls">
     <h2>⚙️ Data Controls</h2>
     <div class="grid data-grid">
       <div class="action"><h3>🔄 Full Data Refresh</h3><p>सभी संगठनों की tender सूची और dates दोबारा मिलाएँ। नए और अधूरे tenders की EMD, fee, PIN आदि निकाले जाएँगे। पूरी details वाले tenders दोबारा नहीं खोले जाएँगे।</p><button onclick="confirmRun('data_refresh','Full data refresh शुरू करें?')">Start Refresh</button></div>
@@ -286,5 +293,17 @@ async function run(action,extra={}){
 }
 function confirmRun(action,msg){if(confirm(msg))run(action)}
 boot();
+</script>
+<script>
+document.getElementById("collectorUpload").onclick=async function(){
+  const file=document.getElementById("collectorFile").files[0], message=document.getElementById("collectorMessage");
+  if(!file){message.textContent="पहले Excel चुनें।";return;}
+  this.disabled=true;
+  try {
+    const response=await fetch(API+"/api/admin/collector-import",{method:"POST",headers:{Authorization:"Bearer "+localStorage.getItem(KEY),"Content-Type":"application/octet-stream"},body:file});
+    const result=await response.json();message.textContent=result.message;
+  } catch {message.textContent="Upload की पुष्टि नहीं मिली। Import की स्थिति जाँचें।";}
+  finally{this.disabled=false;}
+};
 </script>
 </body></html>

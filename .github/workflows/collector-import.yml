@@ -1,0 +1,35 @@
+name: Daily portal workbook import
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests openpyxl
+      - name: Merge into latest runtime data
+        env:
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          set -eu
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          for attempt in 1 2 3; do
+            git fetch origin refs/heads/tender-data
+            git worktree add --detach ../collector-data FETCH_HEAD
+            python backend/collector_import.py "$DIGEST" ../collector-data
+            git -C ../collector-data add -- all_tenders_org_detailed.csv organisation_tenders.csv organisations.csv data/collector_import.json data/live_snapshot.json data/tender_changes.json data/live_count_verification.json data/inventory_counts.json data/inventory_summary.json
+            git -C ../collector-data commit -m "Import daily MP portal collection" || { git -C ../collector-data diff --cached --quiet && exit 0; exit 1; }
+            if git -C ../collector-data push origin HEAD:refs/heads/tender-data; then exit 0; fi
+            git worktree remove ../collector-data
+          done
+          exit 1

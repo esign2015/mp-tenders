@@ -1,13 +1,25 @@
-const $=id=>document.getElementById(id);const KEY="sar_mp_tenders_v1";const ID=/20\d{2}_[A-Z0-9]+_\d+_\d+/i;
-async function tab(){const [t]=await chrome.tabs.query({active:true,currentWindow:true});if(!t?.url?.startsWith("https://mptenders.gov.in/"))throw Error("MP Tenders portal tab खोलें");return t}
-async function scan(mode){const t=await tab();const r=await chrome.scripting.executeScript({target:{tabId:t.id},func:(mode)=>{
-const clean=x=>(x||"").replace(/\s+/g," ").trim();
-if(mode==="list"){const table=[...document.querySelectorAll("table")].find(t=>t.innerText.includes("Organisation Chain")&&t.innerText.includes("Tender ID"));if(!table)return [];return [...table.querySelectorAll("tbody tr")].map(tr=>{const c=[...tr.querySelectorAll("td")].map(x=>clean(x.innerText));const m=(c[4]||"").match(/20\d{2}_[A-Z0-9]+_\d+_\d+/i);if(!m)return null;const chunks=(c[4]||"").match(/\[([^\]]+)\]/g)||[];return {"Tender ID":m[0],"Title":clean(chunks[0]||c[4]).replace(/^\[|\]$/g,""),"Reference Number":clean(chunks[1]||"").replace(/^\[|\]$/g,""),"Published Date":c[1],"Closing Date":c[2],"Opening Date":c[3],"Organisation Chain":c[5]}}).filter(Boolean)}
-const p={};for(const tr of document.querySelectorAll("tr")){const c=[...tr.querySelectorAll(":scope > td,:scope > th")].map(x=>clean(x.innerText));for(let i=0;i+1<c.length;i+=2)if(c[i]&&c[i].length<90)p[c[i].toLowerCase().replace(/[:*]/g,"").trim()]??=c[i+1]}
-const find=(...keys)=>{for(const key of keys){const k=Object.keys(p).find(x=>x===key||x.startsWith(key));if(k)return p[k]}return ""};
-const m=document.body.innerText.match(/20\d{2}_[A-Z0-9]+_\d+_\d+/i);if(!m)return [];return [{"Tender ID":m[0],"Title":find("tender title"),"Reference Number":find("tender reference number"),"Organisation Chain":find("organisation chain"),"Published Date":find("published date"),"Closing Date":find("bid submission end date"),"Opening Date":find("bid opening date"),"Tender Fee":find("tender fee in"),"Processing Fee":find("processing fee in"),"EMD Fee":find("emd amount in"),"PAC Amount":find("tender value in")||"NA","Pincode":find("pincode"),"Location":find("location"),"Work Description":find("work description")}];
-},args:[mode]});return r[0].result}
-async function collect(mode){try{const rows=await scan(mode);const o=await chrome.storage.local.get(KEY);const data=o[KEY]||{};for(const row of rows){const old=data[row["Tender ID"]]||{};const fresh=Object.fromEntries(Object.entries(row).filter(([k,v])=>v!==""&&v!=null));data[row["Tender ID"]]={...old,...fresh,"Collected At":new Date().toISOString()}}await chrome.storage.local.set({[KEY]:data});$("status").textContent=rows.length+" इस पेज से; कुल "+Object.keys(data).length+" unique Tender IDs"}catch(e){$("status").textContent=e.message}}
-$("collect").onclick=()=>collect("list");$("details").onclick=()=>collect("detail");
-$("export").onclick=async()=>{const data=(await chrome.storage.local.get(KEY))[KEY]||{};const rows=Object.values(data);if(!rows.length){$("status").textContent="पहले डेटा जोड़ें";return}const fields=["Tender ID","Title","Reference Number","Organisation Chain","Published Date","Closing Date","Opening Date","Tender Fee","Processing Fee","EMD Fee","PAC Amount","Pincode","Location","Work Description","Collected At"];const q=v=>'"'+String(v??"").replace(/"/g,'""').replace(/^[=+@-]/,"' $&")+'"';const csv="\uFEFF"+[fields.map(q).join(","),...rows.map(r=>fields.map(f=>q(r[f])).join(","))].join("\r\n");const url="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);await chrome.downloads.download({url,filename:"MP_Tenders_Collected_"+new Date().toISOString().slice(0,10)+".csv",saveAs:true});$("status").textContent="Excel-compatible CSV तैयार"};
-$("clear").onclick=async()=>{if(!confirm("सभी local collected records हटाएँ?"))return;await chrome.storage.local.remove(KEY);$("status").textContent="संग्रह साफ किया"};
+const el = id => document.getElementById(id);
+const day = () => new Date(Date.now()+19800000).toISOString().slice(0,10);
+async function command(action) {
+  const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+  const reply = await chrome.tabs.sendMessage(tab.id,{action,mode:el("mode").value,listOnly:el("listOnly").checked});
+  el("status").textContent = reply;
+}
+for (const action of ["start","pause"]) el(action).onclick = () => command(action).catch(() => {
+  el("status").textContent = "MP Tenders का पेज खोलें। Extension अपडेट के बाद पेज reload करें।";
+});
+const statusKey = "status/"+day();
+chrome.storage.local.get(statusKey).then(s => el("status").textContent=s[statusKey] || "आज का संग्रह शुरू करें।");
+chrome.storage.onChanged.addListener(s => {if(s[statusKey]) el("status").textContent=s[statusKey].newValue;});
+el("export").onclick=async()=>{
+  try {
+    const state=await chrome.storage.local.get(null), sheets={};
+    for(const [mode,name] of Object.entries({active:"Active Tenders",corri:"Corrigendum",org:"Organisation Counts"})){
+      sheets[name]=Object.entries(state).filter(([k])=>k.startsWith(day()+"/"+mode+"/")).map(([,v])=>v);
+    }
+    if(!Object.values(sheets).some(rows=>rows.length)) throw Error("आज कोई रिकॉर्ड नहीं जुड़ा है।");
+    sheets["Page Checks"]=Object.entries(state).filter(([k])=>k.startsWith(day()+"/end/")).map(([,v])=>v);
+    const url=URL.createObjectURL(new Blob([workbook(sheets)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    await chrome.downloads.download({url,filename:"MP_Tenders_"+day()+".xlsx",saveAs:true});
+  } catch(e){el("status").textContent=e.message;}
+};

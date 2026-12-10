@@ -32,6 +32,8 @@ def reference_key(value):
 def home_entries(soup):
     result = []
     for table_id, kind in (("activeTenders", "tender"), ("activeCorrigendums", "corrigendum")):
+        if kind == "corrigendum" and os.getenv("DAILY_COLLECTOR_CORRIGENDUM") == "1":
+            continue
         table = soup.find("table", id=table_id)
         if table is None:
             raise RuntimeError(f"Home table missing: {table_id}")

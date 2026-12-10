@@ -2594,7 +2594,7 @@ function currentPortalAllows(row, now=Date.now()){
   const checked=Date.parse(clean(row["Tested At"]));
   const snapshot=Date.parse(clean(portalSnapshot.snapshot_at));
   const closing=parseDate(row["Closing Date"]),published=parseDate(row["Published Date"]);
-  const official=/^Home(?:\s*->\s*Tender ID|\s+latest\s*->\s*exact reference)/i.test(clean(row["Search Route"]));
+  const official=clean(row["Search Route"])==="Active Tenders -> View" || /^Home(?:\s*->\s*Tender ID|\s+latest\s*->\s*exact reference)/i.test(clean(row["Search Route"]));
   return clean(row["Detail Extracted"]).toUpperCase()==="YES" && official
     && clean(row["Status"]).toLowerCase()==="open"
     && Number.isFinite(checked) && Number.isFinite(snapshot)

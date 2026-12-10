@@ -866,6 +866,28 @@ def admin_workflow_status():
         return jsonify({"ok": False, "message": str(exc)}), 502
 
 
+@app.post("/api/admin/collector-import")
+def collector_import():
+    _, error = require_admin()
+    if error:
+        return error
+    from collector_import import parse_workbook, queue_import
+    from data_branch import DATA_BRANCH
+    if request.content_length is None or request.content_length > 12_000_000:
+        return jsonify(ok=False, message="Excel की सीमा 12 MB है।"), 413
+    try:
+        data = parse_workbook(request.get_data())
+    except Exception:
+        return jsonify(ok=False, message="फ़ाइल पढ़ी नहीं गई। Collector से डाउनलोड की गई Excel चुनें।"), 400
+    try:
+        repo = os.getenv("GITHUB_REPO_OWNER","esign2015") + "/" + os.getenv("GITHUB_REPO_NAME","mp-tenders")
+        digest = queue_import(data, os.environ["GITHUB_ACTIONS_TOKEN"], repo, DATA_BRANCH)
+        github_dispatch("collector-import.yml", {"digest": digest})
+    except Exception:
+        return jsonify(ok=False, message="Import शुरू नहीं हुआ। GitHub contents और workflow permissions जाँचें और दोबारा प्रयास करें।"), 502
+    return jsonify(ok=True, message="Excel स्वीकार हुई। Import की स्थिति नीचे देखें।")
+
+
 @app.post("/api/admin/action")
 def admin_action():
     email, error = require_admin()

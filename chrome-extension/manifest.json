@@ -1,18 +1,31 @@
 {
   "manifest_version": 3,
   "name": "SAR MP Tender Collector",
-  "version": "0.1.0",
-  "description": "Operator-assisted collection of tender lists and visible detail fields; export Excel-compatible CSV.",
+  "version": "0.2.0",
+  "description": "Daily Active Tenders, Corrigendum and organisation counts to Excel.",
   "permissions": [
-    "activeTab",
-    "scripting",
+    "storage",
     "downloads",
-    "storage"
+    "activeTab",
+    "unlimitedStorage"
   ],
   "host_permissions": [
-    "https://mptenders.gov.in/*"
+    "https://mptenders.gov.in/*",
+    "https://www.mptenders.gov.in/*"
   ],
   "action": {
     "default_popup": "popup.html"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mptenders.gov.in/*",
+        "https://www.mptenders.gov.in/*"
+      ],
+      "js": [
+        "collector.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

@@ -1,0 +1,127 @@
+// Each checkpoint belongs to one portal tab and one Indian calendar day.
+(() => {
+  const day=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+  const runKey="sar.collector.run", store=chrome.storage.local;
+  const read=()=>JSON.parse(sessionStorage.getItem(runKey)||"null");
+  const save=run=>sessionStorage.setItem(runKey,JSON.stringify(run));
+  const clean=v=>(v||"").replace(/\s+/g," ").trim();
+  const visible=e=>e?.getClientRects().length>0;
+  const tid=/\b20\d{2}_[A-Z0-9]+_\d+_\d+\b/i;
+  const status=msg=>store.set({["status/"+day()]:msg});
+  const key=(run,type,id)=>[run.date,type,id].join("/");
+  const fields={
+    "Tender ID":"tender id","Title":"tender title","Reference Number":"tender reference number",
+    "Organisation Chain":"organisation chain","Tender Fee":"tender fee in","Processing Fee":"processing fee",
+    "EMD Fee":"emd amount","PAC Amount":"tender value","Pincode":"pincode","Location":"location",
+    "Work Description":"work description","Closing Date":"bid submission end date","Opening Date":"bid opening date",
+    "Product Category":"product category","Contract Type":"contract type","Bid Validity":"bid validity"
+  };
+  function detail(){
+    const pairs={};
+    for(const tr of document.querySelectorAll("tr")){
+      const cells=[...tr.cells].map(c=>clean(c.innerText));
+      for(let i=0;i+1<cells.length;i+=2){
+        const label=cells[i].toLowerCase().replace(/[:*]/g,"").trim();
+        if(label && cells[i+1])pairs[label]=cells[i+1];
+      }
+    }
+    return Object.fromEntries(Object.entries(fields).flatMap(([field,label])=>{
+      const k=Object.keys(pairs).find(k=>k===label||k.startsWith(label+" "));
+      return k?[[field,pairs[k]]]:[];
+    }));
+  }
+  function listing(mode){
+    for(const table of document.querySelectorAll("table")){
+      if(!visible(table)) continue;
+      const rows=[...table.rows], header=rows.find(tr=>/tender count/i.test(tr.innerText)&&mode==="org" ||
+        mode!=="org" && /tender id/i.test(tr.innerText)&&/organisation chain/i.test(tr.innerText));
+      if(!header)continue;
+      const labels=[...header.cells].map(c=>clean(c.innerText).toLowerCase());
+      if(mode!=="org" && (labels.some(h=>h.includes("corrigendum"))!== (mode==="corri")))continue;
+      const results=[];
+      for(const tr of rows.slice(rows.indexOf(header)+1)){
+        const c=[...tr.cells].map(e=>clean(e.innerText));
+        const col=re=>c[labels.findIndex(h=>re.test(h))]||"";
+        if(mode==="org"){
+          const name=col(/organi[sz]ation/)||c[1], count=col(/tender count/).replaceAll(",","");
+          if(name && /^\d+$/.test(count))results.push({id:name,row:{"Portal Serial":c[0],"Organisation Name":name,"Tender Count":count}});
+          continue;
+        }
+        const combined=col(/tender id/),id=combined.match(tid)?.[0];
+        if(!id)continue;
+        const parts=[...combined.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]);
+        const row={"Portal Serial":c[0],"Tender ID":id,"Title":parts[0]||col(/^title$/),"Reference Number":parts[1]||col(/reference/),
+          "Organisation Chain":col(/organisation chain/),"Published Date":col(/published/),
+          "Closing Date":col(/closing/),"Opening Date":col(/opening/)};
+        if(mode==="corri")row.Corrigendum=col(/corrigendum/)||"Yes";
+        const controls=[...tr.querySelectorAll("a,button,[role=button],img[title],i[title]")].filter(visible);
+        const view=controls.find(e=>/view/i.test([e.innerText,e.title,e.ariaLabel].join(" ")))||
+          (mode==="active"?tr.cells[tr.cells.length-1]?.querySelector("a,button,[role=button]"):null);
+        results.push({id,row,view});
+      }
+      if(results.length)return results;
+    }
+    return [];
+  }
+  const controlText=e=>[e.innerText,e.title,e.ariaLabel,e.className].join(" ");
+  let busy=false;
+  async function tick(){
+    const run=read();
+    if(!run?.running || busy)return;
+    busy=true;
+    const pause=async msg=>{run.running=false;save(run);await status(msg);};
+    try{
+      if(run.date!==day())return await pause("नई तारीख के लिए संग्रह फिर शुरू करें।");
+      if([...document.querySelectorAll('[role=dialog],.modal.show')].some(e=>visible(e)&&/captcha/i.test(e.innerText+" "+e.innerHTML.slice(0,4000))))
+        return await pause("CAPTCHA भरें और जारी रखें। पिछला पेज सहेजा गया है।");
+      if(run.pending && /TenderInfoDetails/i.test(location.href)){
+        const expand=[...document.querySelectorAll("button,a")].find(e=>visible(e)&&/expand all/i.test(e.innerText));
+        if(expand && !run.expanded){run.expanded=true;save(run);expand.click();return;}
+        const row=detail();
+        if(row["Tender ID"]===run.pending && (row.Location || row["EMD Fee"] || row["Work Description"])){
+          const k=key(run,"active",run.pending),old=(await store.get(k))[k]||{};
+          await store.set({[k]:{...old,...row,"Detail Read":"Yes"}});
+          run.pending="";run.wait="";save(run);history.back();return;
+        }
+      } else {
+        const rows=listing(run.mode);
+        if(rows.length){
+          const signature=JSON.stringify(rows.map(r=>r.id));
+          if(!run.pending && signature!==run.wait){
+            const keys=rows.map(r=>key(run,run.mode,r.id)),old=await store.get(keys),updates={};
+            rows.forEach(({row},i)=>{updates[keys[i]]={...old[keys[i]],...Object.fromEntries(Object.entries(row).filter(([,v])=>v)),"Collected At":new Date().toISOString()};});
+            await store.set(updates);
+            if(!read()?.running)return;
+            const i=run.mode==="active" && !run.listOnly?keys.findIndex(k=>!updates[k]["Detail Read"]):-1;
+            if(i>=0){
+              if(!rows[i].view)return await pause("इस पेज पर View नहीं मिला। सूची सहेजी गई है।");
+              run.pending=rows[i].id;run.expanded=false;run.since=Date.now();save(run);
+              await status("Tender detail • "+run.pending);rows[i].view.click();return;
+            }
+            const next=[...document.querySelectorAll("button,a,[role=button],li.pagination-next")].find(e=>visible(e)&&/\bnext\b|paginator-next/i.test(controlText(e))&&!/next month/i.test(controlText(e)));
+            if(!next || next.matches(":disabled,[aria-disabled=true],.disabled") || next.closest(".disabled,[aria-disabled=true]")){
+              const lastSerial=Number(rows[rows.length-1].row["Portal Serial"]);
+              const pageText=clean(document.body.innerText);
+              const total=pageText.match(/[\d,]+\s*(?:[-–]|to)\s*[\d,]+\s*(?:of|\/)\s*([\d,]+)/i);
+              if(lastSerial>0 && (next || Number(total?.[1]?.replaceAll(",",""))===lastSerial))
+                await store.set({[key(run,"end",run.mode)]:{"Source":run.mode,"Last Serial":lastSerial}});
+              return await pause("इस सूची के उपलब्ध पेज सहेजे गए। Organisation Count से मिलान करें।");
+            }
+            run.wait=signature;run.since=Date.now();save(run);next.click();return;
+          }
+        }
+      }
+      if(Date.now()-run.since>15000)await pause("पेज आगे नहीं बढ़ा। CAPTCHA या सही सूची जाँचकर जारी रखें।");
+    } catch(e){await pause("संग्रह रुका • "+e.message);} finally{busy=false;}
+  }
+  chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+    if(msg.action==="pause"){sessionStorage.removeItem(runKey);status("संग्रह रोका गया।");reply("संग्रह रोका गया।");return;}
+    if(msg.action!=="start")return;
+    const previous=read();
+    if(!["active","corri","org"].includes(msg.mode)){reply("सूची चुनें।");return;}
+    const pending=/TenderInfoDetails/i.test(location.href)&&previous?.mode===msg.mode?previous.pending:"";
+    save({mode:msg.mode,listOnly:msg.listOnly,date:day(),running:true,pending,wait:"",since:Date.now()});
+    reply("संग्रह जारी है।");tick();
+  });
+  setInterval(tick,650);
+})();

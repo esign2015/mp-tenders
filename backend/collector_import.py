@@ -1,0 +1,168 @@
+"""Validate a daily collector workbook and merge public portal fields by Tender ID."""
+import base64
+import csv
+import gzip
+import io
+import json
+import re
+import zipfile
+from collections import Counter
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+from openpyxl import load_workbook
+
+from inventory_summary import detail_complete
+from nightly_cleanup import parse_dt
+
+SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
+FIELDS = set(("Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
+              "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
+              "Location|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|"
+              "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial").split("|"))
+
+
+def parse_workbook(raw):
+    stream = io.BytesIO(raw)
+    with zipfile.ZipFile(stream) as archive:
+        if sum(item.file_size for item in archive.infolist()) > 80_000_000:
+            raise ValueError("Excel file is too large.")
+    stream.seek(0)
+    book = load_workbook(stream, read_only=True, data_only=True, keep_links=False)
+    try:
+        if not set(SHEETS[:3]).issubset(book.sheetnames):
+            raise ValueError("Collector की दैनिक Excel चुनें।")
+        data = {}
+        for name in SHEETS:
+            rows = iter(book[name].values) if name in book.sheetnames else iter(())
+            keys = list(next(rows, ()))
+            result = []
+            for values in rows:
+                row = {k: str(v).strip() for k, v in zip(keys, values) if k in FIELDS and v is not None}
+                if not row:
+                    continue
+                if name != SHEETS[3] and not parse_dt(row.get("Collected At")):
+                    raise ValueError("Missing collection time.")
+                if name in SHEETS[:2]:
+                    if not re.fullmatch(r"20\d{2}_[A-Z0-9]+_\d+_\d+", row.get("Tender ID", "")):
+                        raise ValueError("Invalid Tender ID.")
+                    if not parse_dt(row.get("Closing Date")):
+                        raise ValueError("Invalid Closing Date for "+row["Tender ID"])
+                elif name == SHEETS[2]:
+                    if not row.get("Organisation Name") or not row.get("Tender Count","").isdigit():
+                        raise ValueError("Invalid organisation count.")
+                result.append(row)
+            data[name] = result
+        if not any(data[name] for name in SHEETS[:3]):
+            raise ValueError("Excel में कोई रिकॉर्ड नहीं है।")
+        return data
+    finally:
+        book.close()
+
+
+def queue_import(data, token, repo, branch):
+    import requests
+    # Content-addressed uploads make a retry after a dispatch failure safe.
+    import hashlib
+    raw = gzip.compress(json.dumps(data, ensure_ascii=False).encode(), mtime=0)
+    digest = hashlib.sha256(raw).hexdigest()
+    url = f"https://api.github.com/repos/{repo}/contents/data/collector-inbox/{digest}.json.gz"
+    headers = {"Authorization": f"Bearer {token}"}
+    r = requests.put(url, headers=headers, timeout=30, json={"message":"Stage daily portal workbook",
+        "branch":branch, "content":base64.b64encode(raw).decode()})
+    if r.status_code in (409,422):
+        r = requests.get(url, headers=headers, params={"ref":branch}, timeout=20)
+    r.raise_for_status()
+    return digest
+
+
+def csv_rows(path):
+    with path.open(encoding="utf-8-sig",newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def write_csv(path, rows):
+    with path.open("w",encoding="utf-8-sig",newline="") as stream:
+        writer=csv.DictWriter(stream,fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def merge(data, root):
+    path=root/"all_tenders_org_detailed.csv"
+    master={r["Tender ID"]:r for r in csv_rows(path)}
+    now=datetime.now(timezone.utc).isoformat()
+    active, corri, orgs, checks=(data[n] for n in SHEETS)
+    listing={}
+    active_objects={id(r) for r in active}
+    for incoming in sorted(active+corri,key=lambda r:r.get("Collected At","")):
+        tid=incoming["Tender ID"]
+        row=master.setdefault(tid,{"Tender ID":tid})
+        when=incoming.get("Collected At","")
+        checked=[parse_dt(row.get(f)) for f in ("Collector Updated At","Tested At")]
+        if any(t and t>parse_dt(when) for t in checked):
+            continue
+        for field in FIELDS-{"Portal Serial","Organisation Chain","Collected At","Detail Read","Source","Last Serial","Tender Count","Organisation Name"}:
+            if incoming.get(field):row[field]=incoming[field]
+        if id(incoming) in active_objects and row.get("Status","").lower() != "cancelled":row["Status"]="Open"
+        chain=incoming.get("Organisation Chain","").split("||")
+        for field,value in zip(("Organisation","Department","Division","Sub Division"),chain):
+            if value.strip():row[field]=value.strip()
+        amounts=[re.sub(r"[₹,\s]","",row.get(f,"")) for f in ("EMD Fee","Tender Fee","Processing Fee")]
+        if all(re.fullmatch(r"\d+(?:\.\d+)?",v) for v in amounts):
+            row["Total Fee"]=str(sum(map(Decimal,amounts)))
+        row["Collector Updated At"]=when
+        if incoming.get("Detail Read")=="Yes":
+            row.update({"Tested At":when,"Search Route":"Active Tenders -> View","Detail Extracted":"YES"})
+            if not detail_complete(row):row["Detail Extracted"]="PENDING"
+        if incoming.get("Corrigendum"):
+            row["Corrigendum Last Checked"]=when
+    write_csv(path,list(master.values()))
+    for row in active:
+        listing[row["Tender ID"]]={**row,"Organisation Name":row.get("Organisation Chain","").split("||")[0].strip()}
+    totals={r["Organisation Name"].casefold():int(r["Tender Count"]) for r in orgs}
+    copied=Counter(r["Organisation Name"].casefold() for r in listing.values())
+    ends={r.get("Source"):r.get("Last Serial") for r in checks}
+    def complete(rows,source):
+        return bool(rows) and ends.get(source)==str(len(rows)) and {r.get("Portal Serial") for r in rows}=={str(i+1) for i in range(len(rows))}
+    verified=(complete(orgs,"org") and complete(active,"active") and len(listing)==len(active)
+              and len(totals)==len(orgs) and copied==Counter(totals))
+    snapshot_path=root/"data/live_snapshot.json"
+    previous_snapshot=json.loads(snapshot_path.read_bytes()) if snapshot_path.exists() else {}
+    prior_time=parse_dt(previous_snapshot.get("snapshot_at"))
+    if verified and prior_time and min(parse_dt(r["Collected At"]) for r in active+orgs)<prior_time:
+        verified=False
+    audit={"updated_at":now,"active_ids":len(listing),"corrigendum_rows":len(corri),
+           "organisation_portal_total":sum(totals.values()),"verified":verified,
+           "differences":{org:{"portal":totals.get(org),"copied":copied[org]} for org in totals.keys()|copied.keys() if totals.get(org)!=copied[org]}}
+    (root/"data/collector_import.json").write_text(json.dumps(audit,ensure_ascii=False))
+    paths=[path.name,"data/collector_import.json"]
+    if verified:
+        write_csv(root/"organisations.csv",[{**r,"Retrieved At":r.get("Collected At",now)} for r in orgs])
+        write_csv(root/"organisation_tenders.csv",list(listing.values()))
+        snapshot={"snapshot_at":max(r["Collected At"] for r in active),"verified":True,"portal_tender_count":sum(totals.values()),
+                  "copied_unique_tender_ids":len(listing),"tender_ids":list(listing)}
+        (root/"data/live_snapshot.json").write_text(json.dumps(snapshot))
+        paths+=["organisations.csv","organisation_tenders.csv","data/live_snapshot.json"]
+    return paths
+
+
+def apply_upload(digest, root):
+    import hashlib
+    from inventory_summary import write_summary
+    from tender_history import changes
+    if not re.fullmatch("[0-9a-f]{64}",digest):raise ValueError("Invalid upload identifier")
+    packed=(root/f"data/collector-inbox/{digest}.json.gz").read_bytes()
+    if hashlib.sha256(packed).hexdigest()!=digest:raise ValueError("Upload checksum mismatch")
+    data=json.loads(gzip.decompress(packed))
+    previous=(root/"all_tenders_org_detailed.csv").read_bytes()
+    paths=merge(data,root)
+    history=root/"data/tender_changes.json"
+    history.write_bytes(changes(previous,(root/paths[0]).read_bytes(),history.read_bytes() if history.exists() else b""))
+    write_summary(root)
+
+
+if __name__=="__main__":
+    import sys
+    apply_upload(sys.argv[1],Path(sys.argv[2]))

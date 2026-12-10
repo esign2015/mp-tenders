@@ -1,4 +1,6 @@
-name: Home Latest 10 Tenders + 10 Corrigenda
+name: Home Latest 10 Tenders
+env:
+  DAILY_COLLECTOR_CORRIGENDUM: "1"
 on:
   workflow_dispatch:
   push:
