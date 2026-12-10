@@ -11,7 +11,8 @@ class ChecksClosed(Exception):
 
 def seconds_left(now=None):
     now = (now or datetime.now(IST)).astimezone(IST)
-    end = datetime.combine(now.date(), time(18, 30), tzinfo=IST)
+    end_time = time(23, 0) if os.getenv('SCHEDULED_STATUS_CHECK') == '1' else time(18, 30)
+    end = datetime.combine(now.date(), end_time, tzinfo=IST)
     return max(0.0, (end - now).total_seconds())
 
 def ensure_open():
