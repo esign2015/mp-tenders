@@ -9,26 +9,86 @@
   const tid=/\b20\d{2}_[A-Z0-9]+_\d+_\d+\b/i;
   const status=msg=>store.set({["status/"+day()]:msg});
   const key=(run,type,id)=>[run.date,type,id].join("/");
-  const fields={
-    "Tender ID":"tender id","Title":"tender title","Reference Number":"tender reference number",
-    "Organisation Chain":"organisation chain","Tender Fee":"tender fee in","Processing Fee":"processing fee",
-    "EMD Fee":"emd amount","PAC Amount":"tender value","Pincode":"pincode","Location":"location",
-    "Work Description":"work description","Closing Date":"bid submission end date","Opening Date":"bid opening date",
-    "Product Category":"product category","Contract Type":"contract type","Bid Validity":"bid validity"
+  const fieldAliases={
+    "Tender ID":["tender id"],"Title":["tender title"],"Reference Number":["tender reference number"],
+    "Organisation Chain":["organisation chain"],"Tender Fee":["tender fee in"],
+    "Processing Fee":["processing fee in"],"EMD Fee":["emd amount in","emd amount"],
+    "PAC Amount":["tender value in","tender value"],"Pincode":["pincode"],
+    "Location":["location"],"Work Description":["work description"],
+    "Closing Date":["bid submission end date"],"Opening Date":["bid opening date"],
+    "Published Date":["published date"],"Product Category":["product category"],
+    "Contract Type":["contract type"],"Bid Validity":["bid validity"],
+    "Tender Category":["tender category"],"Tender Type":["tender type"],
+    "Form of Contract":["form of contract"],"No. of Covers":["no of covers"],
+    "Payment Mode":["payment mode"],"Tender Fee Exemption":["tender fee exemption allowed"],
+    "EMD Exemption":["emd exemption allowed"],"EMD Fee Type":["emd fee type"],
+    "EMD Percentage":["emd percentage"],"Period of Work":["period of work"],
+    "Tender Inviting Authority":["name"],"Tender Inviting Authority Address":["address"]
   };
+  const normalizeLabel=s=>clean(s).toLowerCase().replace(/₹|\\(.*?\\)|[.:*]/g," ").replace(/\\s+/g," ").trim();
   function detail(){
-    const pairs={};
-    for(const tr of document.querySelectorAll("tr")){
-      const cells=[...tr.cells].map(c=>clean(c.innerText));
-      for(let i=0;i+1<cells.length;i+=2){
-        const label=cells[i].toLowerCase().replace(/[:*]/g,"").trim();
-        if(label && cells[i+1])pairs[label]=cells[i+1];
+    const pairs={},sections={},documents=[],covers=[],banks=[];
+    let section="Tender Details";
+    for(const node of document.querySelectorAll("h2,h3,h4,h5,.accordion-header,.card-header,.panel-heading,table")){
+      if(!visible(node))continue;
+      if(node.tagName!=="TABLE"){
+        const heading=clean(node.innerText).slice(0,100);
+        if(/^(Tender Details|Basic Details|Payment Instruments|Covers Information|Tender Fee Details|EMD Fee Details|Work Item Details|Critical Dates|Tender Documents|Tender Inviting Authority)/i.test(heading))section=heading;
+        continue;
+      }
+      const rows=[...node.querySelectorAll("tr")];
+      const header=clean(rows[0]?.innerText||"").toLowerCase();
+      const docTable=/document name|document type|document size/.test(header);
+      const coverTable=/cover no|cover type/.test(header);
+      const bankTable=/bank name/.test(header);
+      for(const tr of rows){
+        const cells=[...tr.children].filter(e=>/^(TD|TH)$/.test(e.tagName));
+        const values=cells.map(c=>clean(c.innerText));
+        if(docTable && tr!==rows[0] && values.length>=3){
+          documents.push({"Section":section,"Document Type":values.length>=5?values[1]:"","Document Name":values.length>=5?values[2]:values[1],
+            "Description":values.at(-2),"Document Size KB":values.at(-1)});continue;
+        }
+        if(coverTable && tr!==rows[0] && values.length>=3){
+          covers.push({"Cover No":values[0],"Cover Type":values[1],"Description":values[2],"Document Type":values[3]||""});continue;
+        }
+        if(bankTable && tr!==rows[0] && values.length>=2){banks.push(values[1]);continue;}
+        for(let i=0;i+1<values.length;i+=2){
+          const label=normalizeLabel(values[i]);
+          if(!label||!values[i+1])continue;
+          if(label.length>90)continue;
+          pairs[label]=values[i+1];
+          (sections[section]??={})[label]=values[i+1];
+        }
       }
     }
-    return Object.fromEntries(Object.entries(fields).flatMap(([field,label])=>{
-      const k=Object.keys(pairs).find(k=>k===label||k.startsWith(label+" "));
-      return k?[[field,pairs[k]]]:[];
-    }));
+    // Tender ID and organisation are displayed as ordinary divs, not table cells.
+    for(const label of ["Tender ID","Tender Reference Number","Tender Title","Organisation Chain"]){
+      const candidates=[...document.querySelectorAll("div,span,p,strong,label")].filter(e=>
+        visible(e)&&e.children.length<3&&normalizeLabel(e.innerText)===normalizeLabel(label));
+      for(const e of candidates){
+        const next=e.nextElementSibling;
+        if(next && clean(next.innerText)){pairs[normalizeLabel(label)]=clean(next.innerText);break;}
+        const parent=e.parentElement,txt=clean(parent?.innerText);
+        if(txt && txt.length<600 && txt.toLowerCase().startsWith(label.toLowerCase())){
+          pairs[normalizeLabel(label)]=clean(txt.slice(label.length).replace(/^\\s*:/,""));break;
+        }
+      }
+    }
+    const output={};
+    for(const [field,aliases] of Object.entries(fieldAliases)){
+      const match=Object.keys(pairs).find(k=>aliases.some(alias=>k===alias||k.startsWith(alias+" ")));
+      if(match)output[field]=pairs[match];
+    }
+    // Preserve all labels even when the portal introduces new fields.
+    output["All Detail Fields"]=JSON.stringify(pairs);
+    output["Detail Sections"]=JSON.stringify(sections);
+    output["Tender Documents"]=JSON.stringify(documents);
+    output["Cover Information"]=JSON.stringify(covers);
+    output["Online Bankers"]=banks.join(" | ");
+    const amount=v=>{const n=String(v||"").replace(/[,₹\\s]/g,"");return /^\\d+(?:\\.\\d+)?$/.test(n)?Number(n):null;};
+    const fee=amount(output["Tender Fee"]),processing=amount(output["Processing Fee"]);
+    if(fee!==null&&processing!==null)output["Total Fee"]=String(fee+processing);
+    return output;
   }
   function listing(mode){
     for(const table of document.querySelectorAll("table")){
