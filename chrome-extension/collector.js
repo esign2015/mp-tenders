@@ -114,7 +114,44 @@
       if(Date.now()-run.since>15000)await pause("पेज आगे नहीं बढ़ा। CAPTCHA या सही सूची जाँचकर जारी रखें।");
     } catch(e){await pause("संग्रह रुका • "+e.message);} finally{busy=false;}
   }
+  // Calendar is a second, independent closing-date count source.
+  // Read only the visible month; the user can switch months with the portal arrows.
+  function collectCalendar(){
+    const panels=[...document.querySelectorAll("section,article,.card,.panel,div")].filter(e=>
+      visible(e) && /Tenders Closing/i.test((e.innerText||"").slice(0,100)) &&
+      e.querySelectorAll("button,[role=button],td").length>=20);
+    panels.sort((a,b)=>a.innerText.length-b.innerText.length);
+    const panel=panels[0];
+    if(!panel)return {error:"Tenders Closing Calendar नहीं मिला। Home page खोलें।"};
+    const monthNames=["january","february","march","april","may","june","july","august","september","october","november","december"];
+    const monthMatch=panel.innerText.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(20\\d{2})/i);
+    if(!monthMatch)return {error:"Calendar का महीना/वर्ष नहीं मिला।"};
+    const month=monthNames.indexOf(monthMatch[1].toLowerCase())+1,year=Number(monthMatch[2]);
+    const candidates=[...panel.querySelectorAll("td,button,[role=gridcell],.calendar-day,.day")].filter(visible);
+    const records=new Map();
+    for(const cell of candidates){
+      const value=clean(cell.innerText);
+      // A day cell may contain two numbers: day-of-month and badge count.
+      const parts=value.match(/^([1-9]|[12]\\d|3[01])\\s+(\\d{1,6})$/);
+      if(!parts)continue;
+      const d=Number(parts[1]),count=Number(parts[2]);
+      if(new Date(year,month-1,d).getMonth()!==month-1)continue;
+      const date=[year,String(month).padStart(2,"0"),String(d).padStart(2,"0")].join("-");
+      records.set(date,{"Closing Date":date,"Calendar Count":String(count),"Calendar Month":monthMatch[0],
+        "Source":"home-calendar","Collected At":new Date().toISOString()});
+    }
+    return {month:monthMatch[0],rows:[...records.values()]};
+  }
   chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+    if(msg.action==="calendar"){
+      const result=collectCalendar();
+      if(result.error){reply(result.error);return;}
+      const updates={};
+      for(const row of result.rows)updates[day()+"/calendar/"+row["Closing Date"]]=row;
+      store.set(updates).then(()=>reply(result.rows.length+
+        " तारीखों के Calendar Counts सुरक्षित हुए ("+result.month+"). जिन तारीखों पर Count नहीं है वे 0 मानी नहीं जाएँगी।"));
+      return true;
+    }
     if(msg.action==="pause"){const run=read();if(run){run.running=false;save(run);}status("संग्रह रोका गया। Start से आगे जारी कर सकते हैं।");reply("संग्रह रोका गया; डेटा सुरक्षित है।");return;}
     if(msg.action!=="start")return;
     const previous=read();
