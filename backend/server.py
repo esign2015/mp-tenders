@@ -903,6 +903,49 @@ def collector_key():
     except RuntimeError as exc:
         return jsonify({"ok":False,"message":str(exc)}),503
 
+@app.post("/api/admin/collector-json")
+def collector_json_import():
+    """Chrome extension uploads structured rows, never a GitHub credential."""
+    if not verify_collector_token(request.headers.get("X-Collector-Token","")):
+        return jsonify(ok=False, message="Admin collector token required."), 401
+    if request.content_length is None or request.content_length > 12_000_000:
+        return jsonify(ok=False, message="Upload exceeds 12 MB."), 413
+    from collector_import import SHEETS, FIELDS, parse_workbook, queue_import
+    from openpyxl import Workbook
+    from io import BytesIO
+    from data_branch import DATA_BRANCH
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(ok=False, message="Expected JSON sheet object."), 400
+    wb = Workbook()
+    wb.remove(wb.active)
+    try:
+        for name in SHEETS + ("Closing By Date","Closing Calendar","Cancelled","Retender"):
+            ws = wb.create_sheet(name)
+            rows = payload.get(name, [])
+            if not isinstance(rows, list) or len(rows) > 15000:
+                return jsonify(ok=False, message="Invalid sheet row count."), 400
+            fields = list(FIELDS)
+            ws.append(fields)
+            for row in rows:
+                if not isinstance(row, dict):
+                    return jsonify(ok=False, message="Invalid collector row."), 400
+                ws.append([str(row.get(field,""))[:10000] for field in fields])
+        buffer = BytesIO()
+        wb.save(buffer)
+        validated = parse_workbook(buffer.getvalue())
+        repo = os.getenv("GITHUB_REPO_OWNER","esign2015") + "/" + os.getenv("GITHUB_REPO_NAME","mp-tenders")
+        digest = queue_import(validated, os.environ["GITHUB_ACTIONS_TOKEN"], repo, DATA_BRANCH)
+        github_dispatch("collector-import.yml", {"digest": digest})
+        return jsonify(ok=True, message="Collector import queued; dashboard updates after validation.", digest=digest)
+    except ValueError as exc:
+        return jsonify(ok=False, message=str(exc)), 400
+    except Exception:
+        return jsonify(ok=False, message="Import failed; check token and GitHub workflow configuration."), 502
+    finally:
+        wb.close()
+
+
 @app.post("/api/admin/collector-import")
 def collector_import():
     collector_auth = verify_collector_token(request.headers.get("X-Collector-Token",""))
