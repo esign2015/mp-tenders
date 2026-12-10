@@ -866,11 +866,50 @@ def admin_workflow_status():
         return jsonify({"ok": False, "message": str(exc)}), 502
 
 
+# Scoped collector token: never expose the GitHub Actions credential in Chrome.
+# Issued only to an authenticated admin; valid for up to 7 days.
+def make_collector_token(email):
+    import base64
+    secret=admin_session_secret()
+    if not secret:
+        raise RuntimeError("Admin session secret is not configured.")
+    payload={"scope":"collector-import","email":email,"exp":int(time.time())+7*86400}
+    body=base64.urlsafe_b64encode(json.dumps(payload,separators=(",",":"),sort_keys=True).encode()).decode().rstrip("=")
+    signature=hmac.new(secret.encode(),("collector-v1."+body).encode(),hashlib.sha256).hexdigest()
+    return body+"."+signature
+
+def verify_collector_token(token):
+    import base64
+    if not token or "." not in token or not admin_session_secret():
+        return False
+    try:
+        body,signature=token.rsplit(".",1)
+        expected=hmac.new(admin_session_secret().encode(),("collector-v1."+body).encode(),hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature,expected):
+            return False
+        payload=json.loads(base64.urlsafe_b64decode(body+"="*(-len(body)%4)))
+        return (payload.get("scope")=="collector-import"
+                and payload.get("email") in ADMIN_EMAIL_ALLOWLIST
+                and int(payload.get("exp",0))>int(time.time()))
+    except Exception:
+        return False
+
+@app.post("/api/admin/collector-key")
+def collector_key():
+    email,error=require_admin()
+    if error:return error
+    try:
+        return jsonify({"ok":True,"token":make_collector_token(email),"expires_in":7*86400})
+    except RuntimeError as exc:
+        return jsonify({"ok":False,"message":str(exc)}),503
+
 @app.post("/api/admin/collector-import")
 def collector_import():
-    _, error = require_admin()
-    if error:
-        return error
+    collector_auth = verify_collector_token(request.headers.get("X-Collector-Token",""))
+    if not collector_auth:
+        _, error = require_admin()
+        if error:
+            return error
     from collector_import import parse_workbook, queue_import
     from data_branch import DATA_BRANCH
     if request.content_length is None or request.content_length > 12_000_000:
