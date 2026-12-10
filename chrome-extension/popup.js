@@ -11,6 +11,7 @@ for (const action of ["start","pause"]) el(action).onclick = () => command(actio
 const statusKey = "status/"+day();
 chrome.storage.local.get(statusKey).then(s => el("status").textContent=s[statusKey] || "आज का संग्रह शुरू करें।");
 chrome.storage.onChanged.addListener(s => {if(s[statusKey]) el("status").textContent=s[statusKey].newValue;});
+el("calendar").onclick=()=>command("calendar").catch(()=>{el("status").textContent="MP Tenders होमपेज खोलें और Reload करें।";});
 el("export").onclick=async()=>{
   try {
     const state=await chrome.storage.local.get(null), sheets={};
@@ -18,6 +19,7 @@ el("export").onclick=async()=>{
       sheets[name]=Object.entries(state).filter(([k])=>k.startsWith(day()+"/"+mode+"/")).map(([,v])=>v);
     }
     if(!Object.values(sheets).some(rows=>rows.length)) throw Error("आज कोई रिकॉर्ड नहीं जुड़ा है।");
+    sheets["Closing Calendar"]=Object.entries(state).filter(([k])=>k.startsWith(day()+"/calendar/")).map(([,v])=>v);
     sheets["Page Checks"]=Object.entries(state).filter(([k])=>k.startsWith(day()+"/end/")).map(([,v])=>v);
     const url=URL.createObjectURL(new Blob([workbook(sheets)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
     await chrome.downloads.download({url,filename:"MP_Tenders_"+day()+".xlsx",saveAs:true});
