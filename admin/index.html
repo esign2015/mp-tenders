@@ -69,7 +69,7 @@ button.secondary{background:#e8f3fa;color:#03638c;border-color:#cce6f3}button.se
     <h2>MP Tenders Collector</h2>
     <p><a href="https://github.com/codespaces?repository=esign2015%2Fmp-tenders" target="_blank" rel="noopener">क्लाउड ब्राउज़र खोलें</a> · <a href="https://github.com/esign2015/mp-tenders/blob/main/docs/cloud-collector.md" target="_blank" rel="noopener">पहली बार सेटअप</a></p><a href="../downloads/MP_Tender_Collector_0.2.0.zip" download>Chrome Extension डाउनलोड करें</a>
     <p>Active Tenders, Corrigendum और Organisation Counts की दैनिक Excel चुनें।</p>
-    <input type="file" id="collectorFile" accept=".xlsx"><button id="collectorUpload" type="button">Excel अपलोड करें</button>
+    <input type="file" id="collectorFile" accept=".xlsx"><button id="collectorUpload" type="button">Excel अपलोड करें</button> <button id="collectorKey" type="button">🔗 Extension Pairing Key (7 दिन)</button><span id="collectorKeyStatus" role="status"></span>
     <p id="collectorMessage" role="status"></p><a href="https://github.com/esign2015/mp-tenders/actions/workflows/collector-import.yml" target="_blank" rel="noopener">Import की स्थिति</a>
     · <a href="https://raw.githubusercontent.com/esign2015/mp-tenders/tender-data/data/collector_import.json" target="_blank" rel="noopener">पिछला count मिलान</a>
   </div>
@@ -305,6 +305,20 @@ document.getElementById("collectorUpload").onclick=async function(){
     const result=await response.json();message.textContent=result.message;
   } catch {message.textContent="Upload की पुष्टि नहीं मिली। Import की स्थिति जाँचें।";}
   finally{this.disabled=false;}
+};
+
+// One-click pairing key for SAR Collector. Never paste a GitHub token into Chrome.
+$("collectorKey").onclick=async()=>{
+ const status=$("collectorKeyStatus");
+ status.textContent="Key तैयार हो रही है…";
+ try{
+   const token=localStorage.getItem(KEY);
+   const r=await fetch(API+"/api/admin/collector-key",{method:"POST",headers:{"Authorization":"Bearer "+token}});
+   const data=await r.json();
+   if(!r.ok||!data.ok)throw Error(data.message||"Pairing failed");
+   await navigator.clipboard.writeText(data.token);
+   status.textContent="Collector Key कॉपी हो गई। Extension में Paste करें। 7 दिन वैध।";
+ }catch(e){status.textContent="Key कॉपी नहीं हुई: "+e.message;}
 };
 </script>
 </body></html>
