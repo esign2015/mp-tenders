@@ -20,7 +20,7 @@ SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
 FIELDS = set(("Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
               "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
               "Location|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
-              "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial").split("|"))
+              "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial|All Detail Fields|Detail Sections|Tender Documents|Cover Information|Online Bankers|Total Fee|Tender Category|Tender Type|Form of Contract|No. of Covers|Payment Mode|Tender Fee Exemption|EMD Exemption|EMD Fee Type|EMD Percentage|Period of Work|Tender Inviting Authority|Tender Inviting Authority Address|Status First Observed|Status Date Verified|Tender Status").split("|"))
 
 
 def parse_workbook(raw):
@@ -34,7 +34,7 @@ def parse_workbook(raw):
         if not set(SHEETS[:3]).issubset(book.sheetnames):
             raise ValueError("Collector की दैनिक Excel चुनें।")
         data = {}
-        for name in SHEETS + ("Closing By Date","Closing Calendar"):
+        for name in SHEETS + ("Closing By Date","Closing Calendar","Cancelled","Retender"):
             rows = iter(book[name].values) if name in book.sheetnames else iter(())
             keys = list(next(rows, ()))
             result = []
@@ -44,13 +44,13 @@ def parse_workbook(raw):
                     continue
                 if name != SHEETS[3] and not parse_dt(row.get("Collected At")):
                     raise ValueError("Missing collection time.")
-                if name in SHEETS[:2] or name == "Closing By Date":
+                if name in SHEETS[:2] or name in ("Closing By Date","Cancelled","Retender"):
                     if not re.fullmatch(r"20\d{2}_[A-Z0-9]+_\d+_\d+", row.get("Tender ID", "")):
                         raise ValueError("Invalid Tender ID.")
                     if not parse_dt(row.get("Closing Date")):
                         raise ValueError("Invalid Closing Date for "+row["Tender ID"])
                 elif name == "Closing Calendar":
-                    if not re.fullmatch(r"20\\d{2}-\\d{2}-\\d{2}",row.get("Closing Date","")) or not row.get("Calendar Count","").isdigit():
+                    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",row.get("Closing Date","")) or not row.get("Calendar Count","").isdigit():
                         raise ValueError("Invalid calendar count.")
                 elif name == SHEETS[2]:
                     if not row.get("Organisation Name") or not row.get("Tender Count","").isdigit():
@@ -99,6 +99,8 @@ def merge(data, root):
     active, corri, orgs, checks=(data[n] for n in SHEETS)
     closing=data.get("Closing By Date",[])
     calendar=data.get("Closing Calendar",[])
+    cancelled=data.get("Cancelled",[])
+    retender=data.get("Retender",[])
     listing={}
     active_objects={id(r) for r in active}
     for incoming in sorted(active+corri+closing,key=lambda r:r.get("Collected At","")):
@@ -123,6 +125,16 @@ def merge(data, root):
             if not detail_complete(row):row["Detail Extracted"]="PENDING"
         if incoming.get("Corrigendum"):
             row["Corrigendum Last Checked"]=when
+    # Status first-seen is not the cancellation event date; preserve that distinction.
+    for status_name, rows in (("Cancelled",cancelled),("Retender",retender)):
+        for incoming in rows:
+            tid=incoming["Tender ID"]
+            row=master.setdefault(tid,{"Tender ID":tid})
+            first=row.get("Status First Observed") or incoming.get("Status First Observed") or incoming.get("Collected At")
+            row["Status First Observed"]=first
+            row["Status Date Verified"]="No"
+            row["Status"]=status_name
+            row["Status Updated At"]=incoming.get("Collected At",now)
     write_csv(path,list(master.values()))
     for row in active:
         listing[row["Tender ID"]]={**row,"Organisation Name":row.get("Organisation Chain","").split("||")[0].strip()}
@@ -151,7 +163,7 @@ def merge(data, root):
         expected=int(row["Calendar Count"])
         if actual!=expected:
             calendar_differences[date]={"calendar":expected,"active_extracted":actual,"difference":expected-actual}
-    audit={"updated_at":now,"calendar_dates_checked":len(calendar),"calendar_differences":calendar_differences,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),
+    audit={"updated_at":now,"calendar_dates_checked":len(calendar),"calendar_differences":calendar_differences,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),"cancelled_rows":len(cancelled),"retender_rows":len(retender),
            "organisation_portal_total":sum(totals.values()),"verified":verified,
            "differences":{org:{"portal":totals.get(org),"copied":copied[org]} for org in totals.keys()|copied.keys() if totals.get(org)!=copied[org]}}
     (root/"data/collector_import.json").write_text(json.dumps(audit,ensure_ascii=False))
