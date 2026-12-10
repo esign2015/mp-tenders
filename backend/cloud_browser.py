@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as BrowserError, sync_playwright
 from collector_import import SHEETS, parse_workbook, queue_import
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,8 +98,12 @@ def notify(message):
 
 
 def collect(page, mode, deadline):
-    page.goto(PORTAL+"#/"+ROUTES[mode], wait_until="domcontentloaded",timeout=90000)
-    last_notice = 0
+    notify(mode)
+    try:
+        page.goto(PORTAL+"#/"+ROUTES[mode], wait_until="domcontentloaded",timeout=90000)
+    except BrowserError as exc:
+        print("Portal page did not load. The private desktop is available for retry:",str(exc).splitlines()[0])
+    last_notice = time.monotonic()
     last_status = None
     started = False
     start_day = datetime.now(IST).date()
@@ -113,10 +117,10 @@ def collect(page, mode, deadline):
         status=page.evaluate("window.sarLastStatus||''")
         if started and "इस सूची के उपलब्ध पेज सहेजे गए" in status:
             return True
-        if not started or (status != last_status and "CAPTCHA" in status and time.monotonic()-last_notice>30):
+        if status != last_status and "CAPTCHA" in status and time.monotonic()-last_notice>30:
             notify(mode)
             last_notice=time.monotonic()
-            started=True
+        started=True
         last_status=status
         # The operator submits the actual portal form on the private desktop.
         # Resume only when its result table is visible and any modal has closed.
