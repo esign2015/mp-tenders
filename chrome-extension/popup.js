@@ -15,7 +15,7 @@ el("calendar").onclick=()=>command("calendar").catch(()=>{el("status").textConte
 el("export").onclick=async()=>{
   try {
     const state=await chrome.storage.local.get(null), sheets={};
-    for(const [mode,name] of Object.entries({active:"Active Tenders",corri:"Corrigendum",org:"Organisation Counts"})){
+    for(const [mode,name] of Object.entries({active:"Active Tenders",corri:"Corrigendum",org:"Organisation Counts",cancelled:"Cancelled",retender:"Retender"})){
       sheets[name]=Object.entries(state).filter(([k])=>k.startsWith(day()+"/"+mode+"/")).map(([,v])=>v);
     }
     if(!Object.values(sheets).some(rows=>rows.length)) throw Error("आज कोई रिकॉर्ड नहीं जुड़ा है।");
