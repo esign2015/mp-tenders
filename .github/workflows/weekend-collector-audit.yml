@@ -1,0 +1,63 @@
+name: MP Tender weekend integrity and recovery queue
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Saturday verification or Sunday recovery queue"
+        required: true
+        type: choice
+        options: [verify, recovery]
+        default: verify
+  schedule:
+    - cron: "0 16 * * 6" # Saturday 9:30 PM IST
+    - cron: "30 2 * * 0" # Sunday 8:00 AM IST
+permissions:
+  contents: write
+concurrency:
+  group: mp-weekend-integrity
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Checkout tender-data
+        uses: actions/checkout@v4
+        with:
+          ref: tender-data
+          path: runtime
+          fetch-depth: 1
+      - name: Determine mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
+          elif [ "$(date -u +%u)" = "6" ]; then
+            echo "mode=verify" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=recovery" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify cached portal inventory and create recovery queue
+        id: audit
+        continue-on-error: true
+        run: python backend/weekend_collector_audit.py --root runtime --mode "${{ steps.mode.outputs.mode }}"
+      - name: Publish report to tender-data branch
+        working-directory: runtime
+        run: |
+          git config user.name mp-tenders-bot
+          git config user.email actions@github.com
+          git add data/weekly_collector_audit.json
+          if [ "${{ steps.mode.outputs.mode }}" = "recovery" ]; then
+            git add data/weekly_recovery_queue.json
+          fi
+          git diff --cached --quiet || { git commit -m "Weekend tender inventory audit and recovery queue"; git push origin HEAD:tender-data; }
+      - name: Mark stale or incomplete verification as failed
+        if: steps.audit.outcome != 'success'
+        run: |
+          echo "::warning::Last verified portal snapshot is stale or counts do not match. Check weekly_collector_audit.json."
+          exit 1
