@@ -23,10 +23,7 @@ on:
     - cron: "30 12 * * *"    # 6:00 PM IST
     - cron: "35 13 * * *"    # 7:05 PM IST
     - cron: "25 3 * * *"     # 8:55 AM IST — morning snapshot
-    - cron: "35 4 * * *"     # 10:05 AM IST — corrigendum check
-    - cron: "35 10 * * *"    # 4:05 PM IST — corrigendum check
-    - cron: "15 21 * * *"    # 2:45 AM IST — corrigendum check
-    - cron: "*/5 * * * *"    # 5-minute scheduler: random organisation monitor + urgent corrigendum checks
+    - cron: "0 14 * * *"     # 7:30 PM IST — evening-only corrigendum check
 
 permissions:
   contents: write
@@ -788,7 +785,7 @@ jobs:
           python backend/publish_data_checkpoint.py data/evening_detail_completion.json
 
   corrigendum_watch:
-    if: github.event_name == 'schedule' && (github.event.schedule == '35 4 * * *' || github.event.schedule == '35 10 * * *')
+    if: github.event_name == 'schedule' && (github.event.schedule == '0 14 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
@@ -822,7 +819,7 @@ jobs:
           fi
 
   corrigendum_urgent:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: false # Disabled: no continuous/urgent corrigendum polling; evening check only
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
