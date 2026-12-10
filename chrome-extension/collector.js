@@ -3,7 +3,7 @@
   const day=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
   const runKey="sar.collector.run", store=chrome.storage.local;
   const read=()=>JSON.parse(sessionStorage.getItem(runKey)||"null");
-  const save=run=>sessionStorage.setItem(runKey,JSON.stringify(run));
+  const save=run=>{sessionStorage.setItem(runKey,JSON.stringify(run));store.set({["checkpoint/"+day()]:{mode:run.mode,listOnly:run.listOnly,pending:run.pending||"",page:run.page||0,seen:run.seen||0,running:run.running,updatedAt:new Date().toISOString()}});};
   const clean=v=>(v||"").replace(/\s+/g," ").trim();
   const visible=e=>e?.getClientRects().length>0;
   const tid=/\b20\d{2}_[A-Z0-9]+_\d+_\d+\b/i;
@@ -98,7 +98,7 @@
               run.pending=rows[i].id;run.expanded=false;run.since=Date.now();save(run);
               await status("Tender detail • "+run.pending);rows[i].view.click();return;
             }
-            const next=[...document.querySelectorAll("button,a,[role=button],li.pagination-next")].find(e=>visible(e)&&/\bnext\b|paginator-next/i.test(controlText(e))&&!/next month/i.test(controlText(e)));
+            const next=[...document.querySelectorAll("button,a,[role=button],li.pagination-next,.mat-mdc-paginator-navigation-next,.mat-paginator-navigation-next")].find(e=>visible(e)&&/\bnext\b|paginator-next|navigate_next|chevron_right/i.test(controlText(e)+" "+(e.getAttribute("aria-label")||""))&&!/next month/i.test(controlText(e)));
             if(!next || next.matches(":disabled,[aria-disabled=true],.disabled") || next.closest(".disabled,[aria-disabled=true]")){
               const lastSerial=Number(rows[rows.length-1].row["Portal Serial"]);
               const pageText=clean(document.body.innerText);
@@ -107,7 +107,7 @@
                 await store.set({[key(run,"end",run.mode)]:{"Source":run.mode,"Last Serial":lastSerial}});
               return await pause("इस सूची के उपलब्ध पेज सहेजे गए। Organisation Count से मिलान करें।");
             }
-            run.wait=signature;run.since=Date.now();save(run);next.click();return;
+            run.wait=signature;run.page=(run.page||0)+1;run.seen=(run.seen||0)+rows.length;run.since=Date.now();save(run);await status("पेज "+run.page+" सहेजा • "+run.seen+" रिकॉर्ड पढ़े • अगला पेज खुल रहा है");next.click();return;
           }
         }
       }
@@ -115,12 +115,12 @@
     } catch(e){await pause("संग्रह रुका • "+e.message);} finally{busy=false;}
   }
   chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
-    if(msg.action==="pause"){sessionStorage.removeItem(runKey);status("संग्रह रोका गया।");reply("संग्रह रोका गया।");return;}
+    if(msg.action==="pause"){const run=read();if(run){run.running=false;save(run);}status("संग्रह रोका गया। Start से आगे जारी कर सकते हैं।");reply("संग्रह रोका गया; डेटा सुरक्षित है।");return;}
     if(msg.action!=="start")return;
     const previous=read();
     if(!["active","corri","org"].includes(msg.mode)){reply("सूची चुनें।");return;}
     const pending=/TenderInfoDetails/i.test(location.href)&&previous?.mode===msg.mode?previous.pending:"";
-    save({mode:msg.mode,listOnly:msg.listOnly,date:day(),running:true,pending,wait:"",since:Date.now()});
+    save({mode:msg.mode,listOnly:msg.listOnly,date:day(),running:true,pending,wait:"",page:previous?.mode===msg.mode?previous.page||0:0,seen:previous?.mode===msg.mode?previous.seen||0:0,since:Date.now()});
     reply("संग्रह जारी है।");tick();
   });
   setInterval(tick,650);
