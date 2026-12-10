@@ -2248,7 +2248,7 @@ body.telegram-locked .site-footer{visibility:hidden}
       <div class="search-heading" data-i18n="searchHeading">Search &amp; Smart Filters</div>
 
       <div class="action-buttons">
-        <button class="btn-dark" id="reloadBtn" data-i18n="reload">↻ Refresh</button><button class="btn-blue" id="pdfBtn" data-i18n="exportCardPdf">▤ Card View PDF</button>
+        <button class="btn-dark" id="inventoryViewBtn" type="button" title="Show all copied tender records, including expired and cancelled">📂 All Scraped Records</button><button class="btn-dark" id="reloadBtn" data-i18n="reload">↻ Refresh</button><button class="btn-blue" id="pdfBtn" data-i18n="exportCardPdf">▤ Card View PDF</button>
         <div id="pdfDeliveryStatus" style="display:none;"></div>
 
 
@@ -2502,6 +2502,7 @@ const LIVE_SNAPSHOT_URL = "https://raw.githubusercontent.com/esign2015/mp-tender
 
 let allTenders = [];
 let filteredTenders = [];
+let showScrapedInventory = false;
 let organisationOptions = [];
 // Current Tenders by Organisation snapshot is the authoritative list of tenders
 // currently visible on the MP portal. Detailed CSV enriches these rows; expired records are deleted each evening.
@@ -4298,7 +4299,7 @@ function applyFilters(refreshHeader=true, preservePage=false){
     const opening = parseDate(row["Opening Date"]);
 
     // Only tenders with a future closing instant belong on this dashboard.
-    if(!currentPortalAllows(row) || isCancelled || !closing || closing.getTime() <= Date.now()) return false;
+    if(!showScrapedInventory && (!currentPortalAllows(row) || isCancelled || !closing || closing.getTime() <= Date.now())) return false;
     const districtInfo = getDistrictInfo(row);
     const combined = [
       row["Tender ID"],row["Title"],row["Reference Number"],row["Organisation"],
@@ -5486,6 +5487,12 @@ $("sortSelect").addEventListener("change", () => {
 });
 updateTableSortHeaders();
 
+$("inventoryViewBtn").addEventListener("click", () => {
+  showScrapedInventory = !showScrapedInventory;
+  $("inventoryViewBtn").textContent = showScrapedInventory ? "✓ All Scraped (Show Live)" : "📂 All Scraped Records";
+  $("tableHeading").textContent = showScrapedInventory ? "All Scraped Tender Records — includes expired/cancelled; NOT all live" : "Live Tender Records";
+  applyFilters();
+});
 $("reloadBtn").addEventListener("click",loadData);
 $("liveCountBox").addEventListener("click",showLiveTenders);
 $("closingTodayBox").addEventListener("click",showClosingToday);
