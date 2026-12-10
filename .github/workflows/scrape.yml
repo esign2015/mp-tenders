@@ -806,9 +806,10 @@ jobs:
         run: pip install -r backend/requirements.txt
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
-      - name: Check active + pre-opening corrigendums
+      - name: Check corrigendum and cancellation status twice daily
         env:
           MONITOR_CORRIGENDUM_ONLY: "1"
+          SCHEDULED_STATUS_CHECK: "1"
         run: python backend/checks_cutoff.py backend/scraper.py
       - name: Commit corrigendum/date/cancellation changes
         if: always()
