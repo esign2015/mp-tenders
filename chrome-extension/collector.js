@@ -219,6 +219,13 @@
     }
     if(msg.action==="pause"){const run=read();if(run){run.running=false;save(run);}status("संग्रह रोका गया। Start से आगे जारी कर सकते हैं।");reply("संग्रह रोका गया; डेटा सुरक्षित है।");return;}
     if(msg.action!=="start")return;
+    if(msg.mode==="corri"){
+      if(!/ActiveCorrigendums/i.test(location.href)){reply("Active Corrigendum पेज खोलें।");return;}
+      const table=[...document.querySelectorAll("table")].find(e=>visible(e)&&/corrigendum/i.test(e.innerText.slice(0,400)));
+      if(table && /No Record Found/i.test(table.innerText) && !table.querySelector("tbody tr td a,tbody tr td button")){
+        reply("अभी No Record Found है। CAPTCHA भरकर Search करें, फिर Start दबाएँ।");return;
+      }
+    }
     const previous=read();
     if(!["active","corri","org","cancelled","retender"].includes(msg.mode)){reply("सूची चुनें।");return;}
     if(["cancelled","retender"].includes(msg.mode)){
