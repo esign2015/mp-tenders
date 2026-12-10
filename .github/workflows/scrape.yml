@@ -806,13 +806,37 @@ jobs:
         run: pip install -r backend/requirements.txt
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
-      - name: Check corrigendum and cancellation status twice daily
+      # Sequential, fail-closed: the scraper checks each tender's corrigendum
+      # and cancellation status together. Never publish a failed partial run.
+      - name: Stage 1 - Corrigendum and cancellation detail verification
         env:
           MONITOR_CORRIGENDUM_ONLY: "1"
           SCHEDULED_STATUS_CHECK: "1"
         run: python backend/checks_cutoff.py backend/scraper.py
-      - name: Commit corrigendum/date/cancellation changes
-        if: always()
+      - name: Stage 2 - Validate output before publication
+        run: |
+          python - <<'PY'
+          import csv, pathlib, sys
+          p = pathlib.Path("all_tenders_org_detailed.csv")
+          if not p.exists() or p.stat().st_size == 0:
+              sys.exit("Refusing publication: tender details CSV is missing/empty")
+          with p.open(encoding="utf-8-sig", newline="") as f:
+              rows = csv.DictReader(f)
+              if "Tender ID" not in (rows.fieldnames or []):
+                  sys.exit("Refusing publication: Tender ID column missing")
+              seen = set()
+              count = 0
+              for row in rows:
+                  tid = (row.get("Tender ID") or "").strip()
+                  if not tid or tid in seen:
+                      sys.exit("Refusing publication: empty/duplicate Tender ID")
+                  seen.add(tid)
+                  count += 1
+              if not count:
+                  sys.exit("Refusing publication: zero tender rows")
+              print(f"Validated {count} unique tender records")
+          PY
+      - name: Stage 3 - Publish validated corrigendum and cancellation changes
         run: |
           git config user.name "mp-tenders-bot"
           git config user.email "actions@github.com"
