@@ -21,6 +21,14 @@ def account_mobile(server,value):
     text=str(value or '').strip()
     return server.normalise_mobile(text) if re.fullmatch(r'(?:\+91)?[6-9][0-9]{9}',text) else ''
 
+def require_collector_access(record):
+    if record.get('collector_allowed') is not True:
+        raise AccountError('इस खाते को Collector की अनुमति नहीं है। Admin से संपर्क करें।',403,'collector_denied')
+
+def collector_client():
+    return (request.path.startswith('/api/collector/') or
+            request.headers.get('Origin','').startswith('chrome-extension://'))
+
 def queue_details(visitor_id,token,record_visit=False,profile=None):
     if not _detail_slots.acquire(blocking=False):return None
     def load():
@@ -300,6 +308,7 @@ def install(server):
         record={'user_id':str(uuid.uuid4()),'mobile':mobile,**profile,'password_hash':accounts.password(p.get('password')),'sessions':[],'reset':None,'signup_at':server.now_ist().isoformat(),'signup_alert':{'state':'pending'}}
         token=accounts.issue(record);record=accounts.operation('create',record=record)['record']
         return accounts.response(record,token,new_login=True)
+    @app.post('/api/collector/signin')
     @app.post('/api/accounts/signin')
     def signin():
         p=request.get_json(silent=True) or {};mobile=account_mobile(server,p.get('mobile'))
@@ -313,6 +322,7 @@ def install(server):
         if record.get('blocked'):raise AccountError('आपका account Admin द्वारा block किया गया है।',401,'account_blocked')
         original_hash=record['password_hash']
         for _ in range(3):
+            if collector_client():require_collector_access(record)
             revision=record['revision'];token=accounts.issue(record)
             if accounts.update(record,revision):return accounts.response(record,token,new_login=True,record_visit=True)
             record=accounts.get(user_id=record['user_id'])
@@ -331,9 +341,11 @@ def install(server):
     def session():
         token=(request.get_json(silent=True) or {}).get('session_token');record=accounts.authenticate(token)
         return accounts.response(record,token)
+    @app.post('/api/collector/session-check')
     @app.post('/api/accounts/session-check')
     def session_check():
-        accounts.authenticate((request.get_json(silent=True) or {}).get('session_token'))
+        record=accounts.authenticate((request.get_json(silent=True) or {}).get('session_token'))
+        if collector_client():require_collector_access(record)
         response=jsonify({'ok':True});response.headers['Cache-Control']='no-store';return response
     @app.post('/api/accounts/details')
     def details():
@@ -411,6 +423,17 @@ def install(server):
         p=request.get_json(silent=True) or {};mobile=account_mobile(server,p.get('mobile'))
         record=accounts.get(mobile=mobile) if mobile else None
         if not record:raise AccountError('Registered account नहीं मिला।',404)
+        if 'collector_allowed' in p:
+            allowed=p['collector_allowed']
+            if type(allowed) is not bool or 'blocked' in p:raise AccountError('Invalid Collector permission.')
+            for _ in range(3):
+                if bool(record.get('collector_allowed'))==allowed:break
+                from bidder_tools import audit
+                audit(record,email,'collector_grant' if allowed else 'collector_revoke')
+                record['collector_allowed']=allowed
+                if accounts.update(record,record['revision']):break
+                record=accounts.get(user_id=record['user_id'])
+            else:raise AccountError('Permission save फिर प्रयास करें।',409)
         if 'blocked' in p:
             if type(p['blocked']) is not bool:raise AccountError('Invalid block status.')
             for _ in range(3):
@@ -421,7 +444,7 @@ def install(server):
                 if accounts.update(record,revision):break
                 record=accounts.get(user_id=record['user_id'])
             else:raise AccountError('Status save फिर प्रयास करें।',409)
-        response=jsonify({'ok':True,'profile':public_profile(record),'blocked':bool(record.get('blocked'))})
+        response=jsonify({'ok':True,'profile':public_profile(record),'blocked':bool(record.get('blocked')),'collector_allowed':record.get('collector_allowed') is True})
         response.headers['Cache-Control']='no-store';return response
 
     @app.post('/api/admin/accounts/reset-link')

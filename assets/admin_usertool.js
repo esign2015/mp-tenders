@@ -6,7 +6,7 @@ const userToolBusy=new Set();
 
 function userToolClearAccess(){
   userToolCheckedMobile='';
-  userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
+  userToolNode('collectorGrant').disabled=true;userToolNode('collectorRevoke').disabled=true;userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
   userToolNode('userAccessStatus').textContent='';
 }
 function userToolDeny(code='404',message='यह पेज उपलब्ध नहीं है।'){
@@ -70,26 +70,34 @@ async function userToolRequest(path,body){
     throw error;
   }
 }
-async function userToolAccess(blocked){
+async function userToolAccess(blocked,collector){
   const mobile=userToolNode('userAccessMobile').value.trim();
   if(userToolBusy.has('access')||!userToolNode('userAccessForm').reportValidity()
-    ||(typeof blocked==='boolean'&&mobile!==userToolCheckedMobile))return;
+    ||((typeof blocked==='boolean'||typeof collector==='boolean')&&mobile!==userToolCheckedMobile))return;
   userToolBusy.add('access');
   const check=userToolNode('userAccessForm').querySelector('button[type="submit"]');
-  check.disabled=true;userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
+  check.disabled=true;userToolNode('collectorGrant').disabled=true;userToolNode('collectorRevoke').disabled=true;userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
   userToolNode('userAccessStatus').textContent='User की जानकारी जाँची जा रही है…';
   try{
     const body={mobile};if(typeof blocked==='boolean')body.blocked=blocked;
+    if(typeof collector==='boolean')body.collector_allowed=collector;
     const data=await userToolRequest('/api/admin/accounts/access',body);
     if(userToolNode('userAccessMobile').value.trim()!==mobile)return;
     userToolCheckedMobile=mobile;
     userToolNode('userAccessStatus').textContent=data.profile.name+' · '+data.profile.mobile+' · '+data.profile.district+' / '+data.profile.tehsil+' · '+(data.blocked?'Blocked':'Active');
+    if(typeof data.collector_allowed==='boolean'){
+      userToolNode('userAccessStatus').textContent+=data.collector_allowed?' · Collector चालू':' · Collector बंद';
+      userToolNode('collectorGrant').disabled=data.collector_allowed;
+      userToolNode('collectorRevoke').disabled=!data.collector_allowed;
+    }
     userToolNode('userBlock').disabled=data.blocked;userToolNode('userUnblock').disabled=!data.blocked;
   }catch(error){userToolClearAccess();if(userToolToken)userToolNode('userAccessStatus').textContent=error.message}
   finally{check.disabled=false;userToolBusy.delete('access')}
 }
 userToolNode('userAccessMobile').addEventListener('input',userToolClearAccess);
 userToolNode('userAccessForm').onsubmit=event=>{event.preventDefault();return userToolAccess()};
+userToolNode('collectorGrant').onclick=()=>userToolAccess(undefined,true);
+userToolNode('collectorRevoke').onclick=()=>userToolAccess(undefined,false);
 userToolNode('userBlock').onclick=()=>userToolAccess(true);
 userToolNode('userUnblock').onclick=()=>userToolAccess(false);
 userToolNode('passwordResetMobile').addEventListener('input',()=>{

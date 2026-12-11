@@ -908,6 +908,8 @@ def collector_json_import():
     """Chrome extension uploads structured rows, never a GitHub credential."""
     if not verify_collector_token(request.headers.get("X-Collector-Token","")):
         return jsonify(ok=False, message="Admin collector token required."), 401
+    from account_access import require_collector_access
+    require_collector_access(account_service.authenticate(request.headers.get('X-Collector-Session')))
     if request.content_length is None or request.content_length > 12_000_000:
         return jsonify(ok=False, message="Upload exceeds 12 MB."), 413
     from collector_import import SHEETS, FIELDS, parse_workbook, queue_import
@@ -949,7 +951,10 @@ def collector_json_import():
 @app.post("/api/admin/collector-import")
 def collector_import():
     collector_auth = verify_collector_token(request.headers.get("X-Collector-Token",""))
-    if not collector_auth:
+    if collector_auth:
+        from account_access import require_collector_access
+        require_collector_access(account_service.authenticate(request.headers.get('X-Collector-Session')))
+    else:
         _, error = require_admin()
         if error:
             return error

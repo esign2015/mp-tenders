@@ -35,7 +35,7 @@ button{justify-self:start;background:#244da0;color:#fff;border:1px solid transpa
     <p class="small card-intro">Registered user की access जाँचें और यहीं से Block / Unblock करें।</p>
     <form id="userAccessForm" class="reset-form">
       <label class="mobile-label">Registered Mobile <input id="userAccessMobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required placeholder="10-digit mobile number" class="mobile-input"></label>
-      <div class="form-actions"><button type="submit">Check User</button><button id="userBlock" type="button" class="danger" disabled>Block</button><button id="userUnblock" type="button" disabled>Unblock</button></div>
+      <div class="form-actions"><button type="submit">Check User</button><button id="userBlock" type="button" class="danger" disabled>Block</button><button id="userUnblock" type="button" disabled>Unblock</button><button id="collectorGrant" type="button" disabled>Collector अनुमति दें</button><button id="collectorRevoke" type="button" disabled>Collector अनुमति हटाएँ</button></div>
       <div id="userAccessStatus" role="status" class="small"></div>
     </form>
   </div>
@@ -44,6 +44,6 @@ button{justify-self:start;background:#244da0;color:#fff;border:1px solid transpa
 <div class="card" style="margin-top:18px"><h2>Private Backup / Restore</h2><p class="small">Accounts, profile और Saved Filters का encrypted backup। Password या contact सार्वजनिक Git में नहीं जाते। पिछले 7 profile/preferences snapshots account में भी सुरक्षित हैं। Backup key बदलने पर पुरानी file नहीं खुल पाएगी।</p><button id="privateBackupDownload" type="button">Encrypted Backup Download</button><hr><input id="privateBackupFile" type="file" accept=".mpbackup"><button id="previewPrivateRestore" type="button">Restore Preview</button><p id="privateRestorePreview" class="small"></p><button id="confirmPrivateRestore" type="button" class="danger" hidden>Preview के accounts Restore करें</button></div><p id="privateToolsStatus" role="status"></p>
 </main>
 </section>
-<script src="../../assets/admin_usertool.js?v=1"></script>
+<script src="../../assets/admin_usertool.js?v=2"></script>
 <script src="../../assets/admin_review.js?v=1"></script>
 </body></html>
