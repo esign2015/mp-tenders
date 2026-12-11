@@ -8,11 +8,11 @@
   "current_portal_ids": 4810,
   "initial_incomplete": 3024,
   "batch_targets": 500,
-  "batch_attempted": 479,
+  "batch_attempted": 500,
   "batch_complete": 0,
   "started_at": "2026-12-11T17:17:37.374189+00:00",
   "success": 1842,
-  "failed": 0,
+  "failed": 9,
   "success_ids": [
     "2023_UAD_300816_5",
     "2023_UAD_300817_5",
@@ -1857,7 +1857,17 @@
     "2026_WRD_547833_1",
     "2026_WRD_550544_1"
   ],
-  "failed_ids": [],
+  "failed_ids": [
+    "2026_MPPKV_551791_1",
+    "2026_MPPKV_551806_1",
+    "2026_MPPKV_551833_1",
+    "2026_MPP_551448_1",
+    "2026_MPSCS_552379_1",
+    "2026_UAD_548764_1",
+    "2026_UAD_548772_1",
+    "2026_UAD_548783_1",
+    "2026_UAD_548811_1"
+  ],
   "skipped_ids": [],
   "pending_ids": [
     "2023_UAD_255288_17",
@@ -7225,7 +7235,157 @@
       "Tender ID": "2026_MPLUN_549612_3",
       "error": "RuntimeError: Search returned no matching Tender row for 2026_MPLUN_549612_3",
       "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPLUN_550328_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPLUN_550328_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPLUN_550374_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPLUN_550374_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_483292_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_483292_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_484348_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_484348_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_486294_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_486294_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_490148_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_490148_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_496930_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_496930_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_499015_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_499015_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_502363_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_502363_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_507054_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_507054_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_511602_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_511602_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_511650_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_511650_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_517092_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_517092_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_520027_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_520027_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_520029_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_520029_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_520306_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_520306_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_520658_2",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_520658_2",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_521837_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_521837_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_522062_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_522062_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_523768_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_523768_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPGC_524875_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPGC_524875_1",
+      "retry_pass": false
+    },
+    {
+      "Tender ID": "2026_MPPKV_551833_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPKV_551833_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPKV_551806_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPKV_551806_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPKV_551791_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPPKV_551791_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPP_551448_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPP_551448_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPSCS_552379_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MPSCS_552379_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548764_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_548764_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548772_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_548772_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548811_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_548811_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548783_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_548783_1",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-11T17:48:26.525152+00:00"
+  "updated_at": "2026-12-11T17:50:29.817631+00:00"
 }
