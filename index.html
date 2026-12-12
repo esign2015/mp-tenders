@@ -2252,6 +2252,7 @@ body.telegram-locked .site-footer{visibility:hidden}
       <div class="search-heading" data-i18n="searchHeading">Search &amp; Smart Filters</div>
 
       <div class="action-buttons">
+        <button class="btn-dark" id="closedViewBtn" type="button" aria-pressed="false">Closed / Expired</button>
         <button class="btn-dark" id="cancelled30" type="button">Cancelled Tenders · 30 Days</button>
         <button class="btn-dark" id="inventoryViewBtn" type="button" title="Show all copied tender records, including expired and cancelled">📂 All Scraped Records</button><button class="btn-dark" id="reloadBtn" data-i18n="reload">↻ Refresh</button><button class="btn-blue" id="pdfBtn" data-i18n="exportCardPdf">▤ Card View PDF</button>
         <div id="pdfDeliveryStatus" style="display:none;"></div>
@@ -2363,6 +2364,7 @@ body.telegram-locked .site-footer{visibility:hidden}
       </select><select id="statusSelect">
         <option value="">All Status</option>
         <option value="open">Open</option>
+        <option value="closed">Closed / Expired</option>
         <option value="corrigendum">Corrigendum</option>
       </select><button class="user-tool-btn" id="columnBtn" type="button">☷ Columns</button><button class="user-tool-btn" id="orgDisplayBtn" type="button">🏢 Full Org</button></div></details>
     </div>
@@ -2510,7 +2512,7 @@ let filteredTenders = [];
 let showScrapedInventory = false;
 let organisationOptions = [];
 // Current Tenders by Organisation snapshot is the authoritative list of tenders
-// currently visible on the MP portal. Detailed CSV enriches these rows; expired records are deleted each evening.
+// currently visible on the MP portal. Detailed CSV enriches these rows; closed records await a verified post-opening check.
 let portalActiveIds = new Set();
 let portalSnapshot = null;
 let portalTenderCountTotal = 0;
@@ -2579,6 +2581,11 @@ function mergeCurrentPortalRows(detailedRows, portalRows){
         mergedRow[key] = value;
       }
     }
+    if(revisedDeadline(detailRow) && (!parseDate(portalRow["Closing Date"]) ||
+        parseDate(detailRow["Closing Date"]) > parseDate(portalRow["Closing Date"]))){
+      mergedRow["Closing Date"] = detailRow["Closing Date"];
+      if(detailRow["Opening Date"]) mergedRow["Opening Date"] = detailRow["Opening Date"];
+    }
     return mergedRow;
   });
 
@@ -2592,7 +2599,16 @@ function mergeCurrentPortalRows(detailedRows, portalRows){
   return dedupeTenderRows(merged);
 }
 
+function revisedDeadline(row){
+  return !!parseDate(row["Closing Date"]) && !!(parseDate(row["Corrigendum Published Date"]) ||
+    /extend|extension|date chang/i.test([row["Corrigendum"],row["Corrigendum Type"]].join(" ")));
+}
+function withdrawn(row){
+  return /^(cancelled|canceled|retender|re-tender|withdrawn)$/i.test(clean(row["Status"]));
+}
 function currentPortalAllows(row, now=Date.now()){
+  if(withdrawn(row)) return false;
+  if(revisedDeadline(row) && parseDate(row["Closing Date"]).getTime()>now) return true;
   if(!portalSnapshot) return true;
   if(portalActiveIds.has(clean(row["Tender ID"]))) return true;
   // A successful official lookup after the last full snapshot can discover
@@ -3439,9 +3455,10 @@ function getStatusText(row){
   const status = clean(row["Status"]) || "Open";
   const corrigendum = clean(row["Corrigendum"]);
 
-  if(status.toLowerCase() === "cancelled"){
-    return "Cancelled";
-  }
+  if(withdrawn(row)) return status;
+  const end = parseDate(row["Closing Date"]);
+  if(end && end.getTime()<=Date.now()) return "Closed";
+  if(end && /^(closed|expired)$/i.test(status)) return "Open";
 
   if(corrigendum &&
      corrigendum.toLowerCase() !== "no" &&
@@ -4279,6 +4296,12 @@ function applyFilters(refreshHeader=true, preservePage=false){
 
   const closingExpire = clean($("closingExpire").value);
   const status = clean($("statusSelect").value).toLowerCase();
+  const closedOnly = status === "closed";
+  if(closedOnly || status==="open") showScrapedInventory=false;
+  $("closedViewBtn").setAttribute("aria-pressed", String(closedOnly));
+  $("closedViewBtn").textContent = closedOnly ? "✓ Closed · Show Active" : "Closed / Expired";
+  $("inventoryViewBtn").textContent = showScrapedInventory ? "✓ All Scraped (Show Live)" : "📂 All Scraped Records";
+  $("tableHeading").textContent = closedOnly ? "Closed / Expired Tenders" : showScrapedInventory ? "All Scraped Tender Records" : "Live Tender Records";
   const changeFilter = clean($("changeFilter").value);
   const pacFilter = clean($("pacFilter").value);
   const pacMode = pacFilter ? pacFilter.split(":")[0] : "";
@@ -4289,7 +4312,7 @@ function applyFilters(refreshHeader=true, preservePage=false){
 
   filteredTenders = allTenders.filter(row => {
     const closing = parseDate(row["Closing Date"]);
-    const isCancelled = clean(row["Status"]).toLowerCase() === "cancelled";
+    const isCancelled = withdrawn(row);
     const tenderId = clean(row["Tender ID"]);
     if(window.dashboardShortlistOnly && !window.dashboardShortlist?.includes(tenderId)) return false;
     /*
@@ -4304,7 +4327,9 @@ function applyFilters(refreshHeader=true, preservePage=false){
     const opening = parseDate(row["Opening Date"]);
 
     // Only tenders with a future closing instant belong on this dashboard.
-    if(!showScrapedInventory && (!currentPortalAllows(row) || isCancelled || !closing || closing.getTime() <= Date.now())) return false;
+    if(closedOnly){
+      if(isCancelled || !closing || closing.getTime()>Date.now()) return false;
+    }else if(!showScrapedInventory && (!currentPortalAllows(row) || isCancelled || !closing || closing.getTime() <= Date.now())) return false;
     const districtInfo = getDistrictInfo(row);
     const combined = [
       row["Tender ID"],row["Title"],row["Reference Number"],row["Organisation"],
@@ -4499,6 +4524,7 @@ function sortCurrentTable(key){
 }
 
 function clearFilters(){
+  showScrapedInventory=false;
   quickFilterMode = "";
   $("tableHeading").textContent = "Tender Records";
 
@@ -5341,7 +5367,7 @@ function scheduleFilter(){
 [
   "closingExpire",
   "sortSelect",
-  "statusSelect","changeFilter"
+  "changeFilter"
 ].forEach(id => {
   $(id).addEventListener("change",applyFilters);
 });
@@ -5492,10 +5518,23 @@ $("sortSelect").addEventListener("change", () => {
 });
 updateTableSortHeaders();
 
+$("closedViewBtn").addEventListener("click", () => {
+  const wasClosed = $("statusSelect").value === "closed";
+  clearFilters();
+  if(!wasClosed) $("statusSelect").value = "closed";
+  applyFilters();
+});
 $("inventoryViewBtn").addEventListener("click", () => {
+  $("statusSelect").value = "";
+  $("closingExpire").value = "0";
+  quickFilterMode = "";
   showScrapedInventory = !showScrapedInventory;
-  $("inventoryViewBtn").textContent = showScrapedInventory ? "✓ All Scraped (Show Live)" : "📂 All Scraped Records";
-  $("tableHeading").textContent = showScrapedInventory ? "All Scraped Tender Records — includes expired/cancelled; NOT all live" : "Live Tender Records";
+  applyFilters();
+});
+$("statusSelect").addEventListener("change", () => {
+  if($("statusSelect").value==="closed") $("closingExpire").value="0";
+  showScrapedInventory=false;
+  quickFilterMode="";
   applyFilters();
 });
 $("reloadBtn").addEventListener("click",loadData);

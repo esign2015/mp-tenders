@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from inventory_summary import detail_complete, write_summary
 from corrigendum_state import merge_state
-from nightly_cleanup import DATA_FILES, parse_dt, purge_csv
+from nightly_cleanup import DATA_FILES, parse_dt, plan, POLICY
 from data_branch import DATA_BRANCH, STATIC_DATA, runtime_path
 from tender_history import changes
 
@@ -94,46 +94,32 @@ def publish(paths):
         # The cleanup cutoff survives concurrent writers, so an older worker
         # cannot restore a purged row. A future extended deadline remains valid.
         cleanup_mode = os.getenv("EXPIRED_CLEANUP") == "1"
-        cleanup_bytes = updates.get("data/cleanup_status.json", blob(parent, "data/cleanup_status.json"))
-        try:
-            cleanup_report = json.loads(cleanup_bytes)
-            cutoff = parse_dt(cleanup_report.get("cleaned_at")) if cleanup_report.get("policy") == "expired-at-evening" else None
-        except (ValueError, TypeError):
-            cutoff = None
-        if cutoff:
-            removed_ids = set()
-            retired = set(cleanup_report.get('retired_tender_ids', []))
-            try:
-                current_snapshot = json.loads(updates.get('data/live_snapshot.json', blob(parent, 'data/live_snapshot.json')))
-                if current_snapshot.get('verified') is True:
-                    retired.difference_update(current_snapshot.get('tender_ids', []))
-            except (ValueError, TypeError):
-                pass
-            for path in DATA_FILES:
-                if path not in updates and not cleanup_mode:
-                    continue
-                # Cleanup uses the latest remote bytes, not its earlier checkout.
-                data = blob(parent, path) if cleanup_mode else updates[path]
-                if not data:
-                    continue
-                purged, removed = purge_csv(data, cutoff, retired)
-                updates[path] = purged
-                removed_ids.update(removed)
+        status_path = "data/cleanup_status.json"
+        previous_report = json.loads(blob(parent, status_path) or b"{}")
+        requested = json.loads(updates.get(status_path) or b"{}")
+        scheduled = requested.get("policy") == POLICY
+        if scheduled or previous_report.get("policy") == POLICY:
+            cutoff = parse_dt((requested if scheduled else previous_report)["cleaned_at"])
+            inputs = {}
+            for name in (*DATA_FILES, "data/live_snapshot.json", "data/collector_import.json"):
+                remote = blob(parent, name)
                 if cleanup_mode:
-                    cleanup_report.setdefault("files", {})[path] = {"removed": len(removed)}
-            if cleanup_mode:
-                cleanup_report["removed"] = len(removed_ids)
-                updates["data/cleanup_status.json"] = json.dumps(cleanup_report, ensure_ascii=False, indent=2).encode()
-            snapshot_bytes = blob(parent, "data/live_snapshot.json") if cleanup_mode else updates.get("data/live_snapshot.json")
-            if snapshot_bytes:
-                snapshot = json.loads(snapshot_bytes)
-                listing_bytes=updates.get("organisation_tenders.csv",blob(parent,"organisation_tenders.csv"))
-                if listing_bytes:
-                    retained={r.get("Tender ID","").strip() for r in csv.DictReader(io.StringIO(listing_bytes.decode("utf-8-sig")))}
-                    snapshot["tender_ids"]=[tid for tid in snapshot.get("tender_ids",[]) if tid in retained]
-                else:
-                    snapshot["tender_ids"] = [tid for tid in snapshot.get("tender_ids", []) if tid not in removed_ids]
-                updates["data/live_snapshot.json"] = json.dumps(snapshot, ensure_ascii=False, indent=2).encode()
+                    updates.pop(name, None)
+                if remote or name in updates:
+                    inputs[name] = updates.get(name, remote)
+            filtered, report = plan(inputs, cutoff, json.loads(inputs.get("data/collector_import.json", b"{}")),
+                                    previous_report, only_retired=not scheduled)
+            updates.update(filtered)
+            if scheduled and report["removed"]:
+                queue_name = "data/weekly_recovery_queue.json"
+                queue = json.loads(updates.get(queue_name) or blob(parent, queue_name) or b"{}")
+                retired = set(report["retired_tender_ids"])
+                if queue:
+                    for key in ("missing_ids", "incomplete_ids"):
+                        queue[key] = [tid for tid in queue.get(key, []) if tid not in retired]
+                    for tid in retired:
+                        queue.get("closing_by_id", {}).pop(tid, None)
+                    updates[queue_name] = json.dumps(queue, ensure_ascii=False, indent=2).encode()
         detailed=updates.get("all_tenders_org_detailed.csv",blob(parent,"all_tenders_org_detailed.csv"))
         updates["data/tender_changes.json"]=changes(blob(parent,"all_tenders_org_detailed.csv"),detailed,blob(parent,"data/tender_changes.json"))
         # Derive progress from the exact CSV bytes being published together.

@@ -1574,7 +1574,9 @@ def is_watchable_tender(row, now):
     closing = parse_portal_datetime(row.get("Closing Date"))
     opening = parse_portal_datetime(row.get("Opening Date") or row.get("Bid Opening Date"))
     if closing and closing <= now and opening and opening <= now:
-        return False
+        from nightly_cleanup import parse_dt
+        checked = parse_dt(row.get("Corrigendum Last Checked"))
+        return not checked or checked < opening
     return True
 
 
@@ -1676,7 +1678,7 @@ def monitor_corrigendum_changes(csv_file, urgent_only=False):
 
                     # Fresh detail page is authoritative for corrigendum presence.
                     # This removes legacy false values such as "YES".
-                    updated["Corrigendum"] = new_corr
+                    updated["Corrigendum"] = new_corr or "No"
                     updated["Corrigendum Type"] = new_type
 
                     if _is_cancelled_detail(fresh):

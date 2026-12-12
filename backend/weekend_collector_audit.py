@@ -8,6 +8,7 @@ import argparse,csv,json
 from collections import Counter
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
+from nightly_cleanup import timed
 
 def rows(path):
     if not path.exists():return []
@@ -53,7 +54,19 @@ def run(root,mode):
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     if mode=="recovery":
+        # The audit still counts the full inventory. Only live bids can enter Search Active Tenders.
+        available = {}
+        cancelled = {r["id"] for r in audit.get("cancelled", [])}
+        for item in inventory:
+            tid = item.get("Tender ID")
+            record = by_id.get(tid, {})
+            end = timed(record.get("Closing Date") or item.get("Closing Date"))
+            if tid and end and end > now and tid not in cancelled and record.get("Status", "").lower() not in ("cancelled", "retender"):
+                available[tid] = end.isoformat()
+        missing = [tid for tid in missing if tid in available]
+        incomplete = [tid for tid in incomplete if tid in available]
         queue={"created_at":now.isoformat(),"based_on_snapshot":snap_time,
+            "closing_by_id":{tid:available[tid] for tid in missing+incomplete},
             "missing_ids":missing,"incomplete_ids":incomplete,
             "requires_human_captcha_if_portal_prompts":True}
         (root/"data/weekly_recovery_queue.json").write_text(json.dumps(queue,ensure_ascii=False,indent=2),encoding="utf-8")

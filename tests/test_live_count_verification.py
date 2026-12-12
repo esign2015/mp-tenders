@@ -50,7 +50,7 @@ class Retirement(unittest.TestCase):
                     writer.writerows({'Tender ID':tid,'Closing Date':'10-Oct-2026 03:00 PM'} for tid in ids)
             write('organisation_tenders.csv',['active']);write('all_tenders_org_detailed.csv',['active','retired'])
             (root/'data/live_snapshot.json').write_text(json.dumps({'verified':True,'snapshot_at':'2026-10-01T19:05:00+05:30','copied_unique_tender_ids':1,'tender_ids':['active']}))
-            report=cleanup(root,datetime(2026,10,1,20,0,tzinfo=IST));self.assertEqual(report['retired_tender_ids'],['retired'])
+            report=cleanup(root,datetime(2026,10,1,20,0,tzinfo=IST));self.assertEqual(report['retired_tender_ids'],[])
             write('organisation_tenders.csv',['active','retired']);write('all_tenders_org_detailed.csv',['active','retired'])
             (root/'data/live_snapshot.json').write_text(json.dumps({'verified':True,'snapshot_at':'2026-10-02T19:05:00+05:30','copied_unique_tender_ids':2,'tender_ids':['active','retired']}))
             report=cleanup(root,datetime(2026,10,2,20,0,tzinfo=IST));self.assertEqual(report['retired_tender_ids'],[])

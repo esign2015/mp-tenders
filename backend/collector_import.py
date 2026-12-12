@@ -14,7 +14,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 from inventory_summary import detail_complete
-from nightly_cleanup import parse_dt, IST
+from nightly_cleanup import parse_dt, IST, POLICY, timed
 
 SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
 FIELDS = set(("Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
@@ -111,9 +111,16 @@ def merge(data, root):
     dates=dict(prior.get("checked",{}))
     revisions=dict(prior.get("revisions",{}))
     today=datetime.now(IST).date()
+    status_file = root/'data/cleanup_status.json'
+    cleanup_report = json.loads(status_file.read_bytes()) if status_file.exists() else {}
+    retired = set(cleanup_report.get('retired_tender_ids', [])) if cleanup_report.get('policy') == POLICY else set()
     active_objects={id(r) for r in active}
     for incoming in sorted(active+corri+closing,key=lambda r:r.get("Collected At","")):
         tid=incoming["Tender ID"]
+        if tid in retired and tid not in master:
+            end = timed(incoming.get('Closing Date'))
+            if (not end or end <= datetime.now(IST)) and not incoming.get('Corrigendum Published Date'):
+                continue
         row=master.setdefault(tid,{"Tender ID":tid})
         when=incoming.get("Collected At","")
         if tid in archive or row.get("Status","").lower() in ("cancelled","retender"):
@@ -177,6 +184,7 @@ def merge(data, root):
     revisions={k:v for k,v in revisions.items() if k in master and k not in archive}
     write_csv(path,list(master.values()))
     for row in active:
+        if row["Tender ID"] not in master:continue
         listing[row["Tender ID"]]={**row,"Organisation Name":row.get("Organisation Chain","").split("||")[0].strip()}
     totals={r["Organisation Name"].casefold():int(r["Tender Count"]) for r in orgs}
     copied=Counter(r["Organisation Name"].casefold() for r in listing.values())

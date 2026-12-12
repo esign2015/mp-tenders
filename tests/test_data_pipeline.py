@@ -87,7 +87,7 @@ class OrganisationAndParallelTests(unittest.TestCase):
             else: self.assertEqual(base["Tender ID"], detail["Tender ID"])
 
 class CleanupTests(unittest.TestCase):
-    def test_cleanup_expires_even_portal_listed_rows_but_keeps_extensions_and_unknown_dates(self):
+    def test_cleanup_keeps_unverified_dates(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             now = datetime(2026, 9, 30, 19, 0, tzinfo=cleanup.IST)
@@ -102,14 +102,30 @@ class CleanupTests(unittest.TestCase):
             for name in cleanup.DATA_FILES:
                 with (root / name).open(encoding="utf-8-sig") as stream:
                     remaining = list(csv.DictReader(stream))
-                self.assertEqual([r["Tender ID"] for r in remaining], ["extended", "unknown"])
-            self.assertEqual(json.loads((root / "data/live_snapshot.json").read_text())["tender_ids"], ["extended", "unknown"])
+                self.assertEqual([r["Tender ID"] for r in remaining], ["expired", "exact", "extended", "unknown"])
+            self.assertEqual(json.loads((root / "data/live_snapshot.json").read_text())["tender_ids"], ["expired", "exact", "extended", "unknown"])
             report = json.loads((root / "data/cleanup_status.json").read_text())
-            self.assertEqual(report["retention_hours"], 0)
+            self.assertEqual(report["policy"], cleanup.POLICY)
+
+    def test_verified_opening_and_revision_boundaries(self):
+        now = datetime(2026, 9, 30, 19, tzinfo=cleanup.IST)
+        r = {"Closing Date":"30-Sep-2026 04:00 PM", "Opening Date":"30-Sep-2026 06:00 PM",
+             "Corrigendum Last Checked":"30-Sep-2026 06:15 PM","Corrigendum":"No"}
+        self.assertTrue(cleanup.eligible([r], now))
+        self.assertFalse(cleanup.eligible([{**r, "Opening Date":""}], now))
+        for patch in ({"Opening Date":"30-Sep-2026 07:30 PM"},
+                      {"Closing Date":"01-Oct-2026 03:00 PM"}, {"Corrigendum":"Date extended"},
+                      {"Status":"Cancelled"}, {"Corrigendum Published Date":r["Opening Date"]}):
+            self.assertFalse(cleanup.eligible([r, {**r, **patch}], now))
+        for stamp in ("", "30-Sep-2026 05:59 PM"):
+            self.assertFalse(cleanup.eligible([{**r, "Corrigendum Last Checked":stamp}], now))
+        self.assertFalse(cleanup.eligible([r], now, "2026-09-30T17:00:00+05:30"))
+        self.assertTrue(cleanup.eligible([r], now, "2026-09-30T15:00:00+05:30"))
 
     def test_all_expired_is_valid_header_only_csv(self):
-        data = b'Tender ID,Closing Date\nexpired,30-Sep-2026 06:00 PM\n'
-        result, removed = cleanup.purge_csv(data, datetime(2026,9,30,19,tzinfo=cleanup.IST))
+        data = b'Tender ID,Closing Date,Opening Date,Corrigendum Last Checked,Corrigendum\nexpired,30-Sep-2026 06:00 PM,30-Sep-2026 06:30 PM,30-Sep-2026 06:35 PM,No\n'
+        updates, report = cleanup.plan({cleanup.DATA_FILES[0]:data}, datetime(2026,9,30,19,tzinfo=cleanup.IST), {}, {})
+        result, removed = updates[cleanup.DATA_FILES[0]], report["retired_tender_ids"]
         self.assertEqual(removed, ["expired"])
         self.assertEqual(list(csv.DictReader(result.decode("utf-8-sig").splitlines())), [])
 
@@ -458,7 +474,7 @@ class PublisherTests(unittest.TestCase):
             write_csv(local / "all_tenders_org_detailed.csv", [future])
             (local / "data").mkdir()
             (local / "data/cleanup_status.json").write_text(json.dumps({
-                "policy": "expired-at-evening", "cleaned_at": "2026-09-30T19:00:00+05:30"}))
+                "policy": cleanup.POLICY, "retired_tender_ids":["expired"], "cleaned_at": "2026-09-30T19:00:00+05:30"}))
             run(local, "add", ".")
             run(local, "commit", "-m", "7 PM cleanup")
             run(local, "push", "origin", "main")

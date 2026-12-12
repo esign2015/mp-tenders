@@ -1,4 +1,4 @@
-"""Purge expired tender records at the daily 7 PM IST run; no archive."""
+"""Require a verified post-opening check before nightly deletion."""
 import csv
 import io
 import json
@@ -27,91 +27,109 @@ def parse_dt(value):
         return None
 
 
-def purge_csv(data, cutoff, retired_ids=None):
+POLICY = 'after-technical-opening'
+
+
+def timed(value):
+    return parse_dt(value) if re.search(r'\d:\d\d', str(value)) else None
+
+
+def eligible(rows, now, revision=None, retired=False):
+    closes, opens, checks, events = set(), set(), [], []
+    if revision:
+        events.append(timed(revision))
+    for r in rows:
+        if re.search('cancel|re.?tender|withdraw', str(r.get('Status') or r.get('Tender Status')), re.I):
+            return False
+        for key in ('Closing Date', 'Bid Submission End Date'):
+            if r.get(key):
+                closes.add(timed(r[key]))
+        for key in ('Technical Opening Date', 'Technical Bid Opening Date', 'Opening Date', 'Bid Opening Date'):
+            if r.get(key):
+                opens.add(timed(r[key]))
+        published = timed(r.get('Corrigendum Published Date'))
+        if r.get('Corrigendum Published Date'):
+            events.append(published)
+        corr = (r.get('Corrigendum') or '').strip().lower()
+        positive = corr not in ('', 'no', 'none', 'false', '0') or r.get('Corrigendum Type')
+        if positive and not published and not revision:
+            return False
+        checked = timed(r.get('Corrigendum Last Checked'))
+        if checked and checked <= now and (positive or corr in ('no', 'none', 'false', '0')):
+            checks.append(checked)
+    if len(closes) != 1 or None in closes:
+        return False
+    close = next(iter(closes))
+    if close >= now or any(not stamp or stamp >= close for stamp in events):
+        return False
+    if None in opens or any(t < close or t >= now for t in opens):
+        return False
+    if retired:
+        return True
+    return bool(opens and checks and max(checks) >= max(opens))
+
+
+def filter_csv(data, remove):
     reader = csv.DictReader(io.StringIO(data.decode('utf-8-sig')))
-    fields = list(reader.fieldnames or [])
-    if 'Tender ID' not in fields or 'Closing Date' not in fields:
-        return data, []
-    rows = list(reader)
     kept, removed = [], []
-    for row in rows:
-        closing = parse_dt(row.get('Closing Date'))
-        if row.get('Tender ID', '').strip() in (retired_ids or set()) or (closing and closing <= cutoff):
-            removed.append(row.get('Tender ID', '').strip())
+    for row in reader:
+        tid = row.get('Tender ID', '').strip()
+        if tid in remove:
+            removed.append(tid)
         else:
-            kept.append(row)  # Missing/unparseable deadlines must not be guessed.
+            kept.append(row)
     if not removed:
         return data, []
     stream = io.StringIO(newline='')
-    writer = csv.DictWriter(stream, fieldnames=fields)
+    writer = csv.DictWriter(stream, fieldnames=reader.fieldnames)
     writer.writeheader()
-    writer.writerows(kept)  # A valid header-only file is allowed when all expired.
+    writer.writerows(kept)
     return stream.getvalue().encode('utf-8-sig'), removed
 
 
-def cleanup(root=ROOT, now=None):
-    now = now or datetime.now(IST)
-    report = {'status': 'completed', 'policy': 'expired-at-evening', 'cleaned_at': now.isoformat(),
-              'retention_hours': 0, 'files': {}}
-    removed_ids = set()
-    retired_ids = set()
-    active = set(); copied = set(); trusted_inventory = False
-    try:
-        verified = json.loads((root / 'data/live_snapshot.json').read_text())
-        stamp = datetime.fromisoformat(verified['snapshot_at'].replace('Z', '+00:00')).astimezone(IST)
-        age = (now - stamp).total_seconds()
-        # A complete current evening/overnight copy can retire absent IDs.
-        # Never remove records against a partial, future or old snapshot.
-        overnight = now.hour >= 19 or now.hour < 9
-        if verified.get('verified') is True and 0 <= age <= 14*3600 and overnight:
-            active = set(verified.get('tender_ids') or [])
-            with (root / 'organisation_tenders.csv').open(encoding='utf-8-sig', newline='') as stream:
-                copied = {row.get('Tender ID', '').strip() for row in csv.DictReader(stream)} - {''}
-            if active == copied and len(active) == verified.get('copied_unique_tender_ids', len(active)):
-                trusted_inventory = True
-                for name in DATA_FILES[:2]:
-                    if not (root / name).exists(): continue
-                    with (root / name).open(encoding='utf-8-sig', newline='') as stream:
-                        retired_ids.update(row.get('Tender ID', '').strip() for row in csv.DictReader(stream)
-                                           if row.get('Tender ID', '').strip() not in active)
-                retired_ids.discard('')
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    previous = root / 'data/cleanup_status.json'
-    try:
-        retired_ids.update(json.loads(previous.read_text()).get('retired_tender_ids', []))
-        # A later verified official copy may legitimately reopen a tender.
-        retired_ids.difference_update(active if trusted_inventory else set())
-    except (OSError, ValueError):
-        pass
+def plan(files, now, audit, previous, only_retired=False):
+    groups = {}
     for name in DATA_FILES:
-        path = root / name
-        if not path.exists():
-            continue
-        data, removed = purge_csv(path.read_bytes(), now, retired_ids)
-        if removed:
-            temp = path.with_suffix('.tmp')
-            temp.write_bytes(data)
-            temp.replace(path)
-        report['files'][name] = {'removed': len(removed)}
-        removed_ids.update(removed)
-    snapshot = root / 'data/live_snapshot.json'
-    if snapshot.exists():
-        value = json.loads(snapshot.read_text())
-        # An old detail CSV can have a pre-extension deadline. Its removal
-        # must not remove a still-open ID from the current portal inventory.
-        listing=root/'organisation_tenders.csv'
-        if listing.exists():
-            with listing.open(encoding='utf-8-sig',newline='') as stream:
-                retained={row['Tender ID'] for row in csv.DictReader(stream)}
-            value['tender_ids']=[tid for tid in value.get('tender_ids',[]) if tid in retained]
-        else:
-            value['tender_ids'] = [tid for tid in value.get('tender_ids', []) if tid not in removed_ids]
-        snapshot.write_text(json.dumps(value, ensure_ascii=False, indent=2))
-    report['removed'] = len(removed_ids)
-    report['retired_tender_ids'] = sorted(retired_ids)
-    (root / 'data').mkdir(exist_ok=True)
-    (root / 'data/cleanup_status.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))
+        for r in csv.DictReader(io.StringIO(files.get(name, b'').decode('utf-8-sig'))):
+            tid = r.get('Tender ID', '').strip()
+            if tid:
+                groups.setdefault(tid, []).append(r)
+    retired = set(previous.get('retired_tender_ids', [])) if previous.get('policy') == POLICY else set()
+    protected = {r['id'] for r in audit.get('cancelled', [])}
+    remove = {tid for tid, rows in groups.items() if tid not in protected
+              and (not only_retired or tid in retired)
+              and eligible(rows, now, audit.get('revisions', {}).get(tid), tid in retired)}
+    retired.difference_update(groups.keys() - remove)
+    report = dict(status='completed', policy=POLICY, cleaned_at=now.isoformat(), files={},
+                  removed=len(remove), retired_tender_ids=sorted(retired | remove))
+    updates = {}
+    for name in DATA_FILES:
+        if name in files:
+            data, removed = filter_csv(files[name], remove)
+            report['files'][name] = {'removed': len(removed)}
+            if removed:
+                updates[name] = data
+    name = 'data/live_snapshot.json'
+    if remove and files.get(name):
+        snap = json.loads(files[name])
+        snap['tender_ids'] = [t for t in snap.get('tender_ids', []) if t not in remove]
+        updates[name] = json.dumps(snap, ensure_ascii=False, indent=2).encode()
+    if not only_retired:
+        updates['data/cleanup_status.json'] = json.dumps(report, ensure_ascii=False, indent=2).encode()
+    return updates, report
+
+
+def cleanup(root=ROOT, now=None):
+    files = {n: (root/n).read_bytes() for n in (*DATA_FILES, 'data/live_snapshot.json',
+             'data/cleanup_status.json', 'data/collector_import.json') if (root/n).exists()}
+    updates, report = plan(files, now or datetime.now(IST), json.loads(files.get('data/collector_import.json', '{}')),
+                           json.loads(files.get('data/cleanup_status.json', '{}')))
+    (root/'data').mkdir(exist_ok=True)
+    for name, data in updates.items():
+        path = root/name
+        temp = path.with_suffix('.tmp')
+        temp.write_bytes(data)
+        temp.replace(path)
     return report
 
 
