@@ -2252,6 +2252,7 @@ body.telegram-locked .site-footer{visibility:hidden}
       <div class="search-heading" data-i18n="searchHeading">Search &amp; Smart Filters</div>
 
       <div class="action-buttons">
+        <button class="btn-dark" id="cancelled30" type="button">Cancelled Tenders · 30 Days</button>
         <button class="btn-dark" id="inventoryViewBtn" type="button" title="Show all copied tender records, including expired and cancelled">📂 All Scraped Records</button><button class="btn-dark" id="reloadBtn" data-i18n="reload">↻ Refresh</button><button class="btn-blue" id="pdfBtn" data-i18n="exportCardPdf">▤ Card View PDF</button>
         <div id="pdfDeliveryStatus" style="display:none;"></div>
 
@@ -6605,6 +6606,7 @@ enforceAccountAccess().then(async () => {
 })();
 </script>
 
+<script src="assets/cancelled.js?v=1"></script>
 </body>
 </html>
 

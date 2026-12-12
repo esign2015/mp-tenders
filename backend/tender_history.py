@@ -3,6 +3,7 @@ import csv,io,json,time
 from datetime import datetime,timezone
 from nightly_cleanup import parse_dt
 FIELDS={'Closing Date':'अंतिम तिथि व समय','EMD Fee':'EMD शुल्क','Tender Fee':'टेंडर शुल्क','Processing Fee':'पोर्टल शुल्क','Corrigendum':'शुद्धिपत्र'}
+FIELDS.update({"Title":"शीर्षक","Opening Date":"खुलने की तारीख","PAC Amount":"अनुमानित राशि","BOQ File Name":"BOQ","Work Description":"कार्य","Pincode":"पिनकोड","Bid Validity":"बोली वैधता","Corrigendum Title":"संशोधन शीर्षक"})
 def changes(remote,local,previous,now=None):
     now=time.time() if now is None else now
     def rows(raw):return {row.get('Tender ID',''):row for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))) if row.get('Tender ID')}

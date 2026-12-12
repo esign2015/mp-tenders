@@ -14,10 +14,10 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 from inventory_summary import detail_complete
-from nightly_cleanup import parse_dt
+from nightly_cleanup import parse_dt, IST
 
 SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
-FIELDS = set(("Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
+FIELDS = set(("Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
               "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
               "Location|BOQ File Name|BOQ ZIP Name|BOQ File Name Source|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
               "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial|All Detail Fields|Detail Sections|Tender Documents|Cover Information|Online Bankers|Total Fee|Tender Category|Tender Type|Form of Contract|No. of Covers|Payment Mode|Tender Fee Exemption|EMD Exemption|EMD Fee Type|EMD Percentage|Period of Work|Tender Inviting Authority|Tender Inviting Authority Address|Status First Observed|Status Date Verified|Tender Status").split("|"))
@@ -47,7 +47,10 @@ def parse_workbook(raw):
                 if name in SHEETS[:2] or name in ("Closing By Date","Cancelled","Retender"):
                     if not re.fullmatch(r"20\d{2}_[A-Za-z0-9]+_\d+_\d+", row.get("Tender ID", "")):
                         raise ValueError("Invalid Tender ID.")
-                    if not parse_dt(row.get("Closing Date")):
+                    if name in ("Cancelled","Retender"):
+                        if row.get("Cancellation Date") and not parse_dt(row["Cancellation Date"]):
+                            raise ValueError("Invalid cancellation date.")
+                    elif not parse_dt(row.get("Closing Date")):
                         raise ValueError("Invalid Closing Date for "+row["Tender ID"])
                 elif name == "Closing Calendar":
                     if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",row.get("Closing Date","")) or not row.get("Calendar Count","").isdigit():
@@ -57,7 +60,7 @@ def parse_workbook(raw):
                         raise ValueError("Invalid organisation count.")
                 result.append(row)
             data[name] = result
-        if not any(data[name] for name in SHEETS[:3]):
+        if not any(data[name] for name in SHEETS[:3]+("Cancelled","Retender")):
             raise ValueError("Excel में कोई रिकॉर्ड नहीं है।")
         return data
     finally:
@@ -102,11 +105,22 @@ def merge(data, root):
     cancelled=data.get("Cancelled",[])
     retender=data.get("Retender",[])
     listing={}
+    audit_file=root/"data/collector_import.json"
+    prior=json.loads(audit_file.read_text(encoding="utf-8")) if audit_file.exists() else {}
+    archive={r["id"]:r for r in prior.get("cancelled",[])}
+    dates=dict(prior.get("checked",{}))
+    revisions=dict(prior.get("revisions",{}))
+    today=datetime.now(IST).date()
     active_objects={id(r) for r in active}
     for incoming in sorted(active+corri+closing,key=lambda r:r.get("Collected At","")):
         tid=incoming["Tender ID"]
         row=master.setdefault(tid,{"Tender ID":tid})
         when=incoming.get("Collected At","")
+        if tid in archive or row.get("Status","").lower() in ("cancelled","retender"):
+            continue
+        event=parse_dt(incoming.get("Corrigendum Published Date"))
+        if event and event>parse_dt(revisions.get(tid,"1970-01-01")):
+            revisions[tid]=event.isoformat()
         checked=[parse_dt(row.get(f)) for f in ("Collector Updated At","Tested At")]
         if any(t and t>parse_dt(when) for t in checked):
             continue
@@ -120,8 +134,10 @@ def merge(data, root):
         if all(re.fullmatch(r"\d+(?:\.\d+)?",v) for v in amounts):
             row["Total Fee"]=str(sum(map(Decimal,amounts)))
         row["Collector Updated At"]=when
-        if incoming.get("Detail Read")=="Yes":
-            row.update({"Tested At":when,"Search Route":"Active Tenders -> View","Detail Extracted":"YES"})
+        detail_at=incoming.get("Detail Checked At") or when
+        if incoming.get("Detail Read")=="Yes" and parse_dt(detail_at) and (not event or event<=parse_dt(detail_at)):
+            dates[tid]=detail_at
+            row.update({"Tested At":detail_at,"Search Route":"Active Tenders -> View","Detail Extracted":"YES"})
             if not detail_complete(row):row["Detail Extracted"]="PENDING"
         if incoming.get("Corrigendum"):
             row["Corrigendum Last Checked"]=when
@@ -133,8 +149,32 @@ def merge(data, root):
             first=row.get("Status First Observed") or incoming.get("Status First Observed") or incoming.get("Collected At")
             row["Status First Observed"]=first
             row["Status Date Verified"]="No"
+            tid=incoming["Tender ID"]
+            if status_name=="Retender" and tid in archive:continue
             row["Status"]=status_name
             row["Status Updated At"]=incoming.get("Collected At",now)
+            for key in ("Title","Reference Number","Closing Date","Published Date"):
+                if not row.get(key) and incoming.get(key):row[key]=incoming[key]
+            org=incoming.get("Organisation Chain","").split("||")[0].strip()
+            if org and not row.get("Organisation"):row["Organisation"]=org
+            if status_name!="Cancelled":continue
+            saved=archive.get(tid,{})
+            stamp=parse_dt(incoming.get("Cancellation Date")) or parse_dt(saved.get("date")) or parse_dt(row.get("Cancellation Date"))
+            if stamp and stamp.astimezone(IST).date()>today:raise ValueError("Future cancellation date")
+            day=stamp.astimezone(IST).date().isoformat() if stamp else ""
+            row["Cancellation Date"]=day
+            row["Status Date Verified"]="Yes" if day else "No"
+            archive[tid]={"id":tid,"date":day,"title":row.get("Title") or saved.get("title",""),
+                "org":row.get("Organisation") or saved.get("org",""),"ref":row.get("Reference Number") or saved.get("ref",""),
+                "observed":saved.get("observed") or row["Status First Observed"]}
+    def retained(item):
+        stamp=parse_dt(item.get("date") or item.get("observed"))
+        return stamp and 0<=(today-stamp.astimezone(IST).date()).days<30
+    archive={k:v for k,v in archive.items() if retained(v)}
+    for tid in archive:
+        if tid in master:master[tid]["Status"]="Cancelled"
+    dates={k:v for k,v in dates.items() if k in master and k not in archive}
+    revisions={k:v for k,v in revisions.items() if k in master and k not in archive}
     write_csv(path,list(master.values()))
     for row in active:
         listing[row["Tender ID"]]={**row,"Organisation Name":row.get("Organisation Chain","").split("||")[0].strip()}
@@ -163,7 +203,7 @@ def merge(data, root):
         expected=int(row["Calendar Count"])
         if actual!=expected:
             calendar_differences[date]={"calendar":expected,"active_extracted":actual,"difference":expected-actual}
-    audit={"updated_at":now,"calendar_dates_checked":len(calendar),"calendar_differences":calendar_differences,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),"cancelled_rows":len(cancelled),"retender_rows":len(retender),
+    audit={"cancelled":list(archive.values()),"checked":dates,"revisions":revisions,"updated_at":now,"calendar_dates_checked":len(calendar),"calendar_differences":calendar_differences,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),"cancelled_rows":len(cancelled),"retender_rows":len(retender),
            "organisation_portal_total":sum(totals.values()),"verified":verified,
            "differences":{org:{"portal":totals.get(org),"copied":copied[org]} for org in totals.keys()|copied.keys() if totals.get(org)!=copied[org]}}
     (root/"data/collector_import.json").write_text(json.dumps(audit,ensure_ascii=False))
