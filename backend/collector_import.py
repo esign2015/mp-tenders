@@ -45,7 +45,7 @@ def parse_workbook(raw):
                 if name != SHEETS[3] and not parse_dt(row.get("Collected At")):
                     raise ValueError("Missing collection time.")
                 if name in SHEETS[:2] or name in ("Closing By Date","Cancelled","Retender"):
-                    if not re.fullmatch(r"20\d{2}_[A-Z0-9]+_\d+_\d+", row.get("Tender ID", "")):
+                    if not re.fullmatch(r"20\d{2}_[A-Za-z0-9]+_\d+_\d+", row.get("Tender ID", "")):
                         raise ValueError("Invalid Tender ID.")
                     if not parse_dt(row.get("Closing Date")):
                         raise ValueError("Invalid Closing Date for "+row["Tender ID"])
