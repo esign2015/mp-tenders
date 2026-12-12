@@ -197,20 +197,19 @@ function accountSetupControls(data){
   };
 }
 
-async function accountPost(path,body){
+async function accountPost(path,body,controller=new AbortController()){
   const started=Date.now();
   const isLogin=path==='/signin'||path==='/session';
   // A delayed Render/Apps Script response must not trap users under an endless overlay.
   // No automatic re-submission: sign-in changes the active session and must remain single-shot.
   const timeoutMs=isLogin?45000:60000;
-  const controller=new AbortController();
   const abortTimer=setTimeout(()=>controller.abort(),timeoutMs);
   const stageTimers=[];
   const description=visitorNode('accountLoadingDescription');
   if(path==='/signin' && description && !visitorNode('accountLoginLoading')?.hidden){
     description.textContent='Mobile और password जाँच रहे हैं…';
     stageTimers.push(setTimeout(()=>{if(!visitorNode('accountLoginLoading')?.hidden)description.textContent='Server से जवाब मिलने में देरी हो रही है। Login सुरक्षित रूप से जाँच रहे हैं…';},8000));
-    stageTimers.push(setTimeout(()=>{if(!visitorNode('accountLoginLoading')?.hidden)description.textContent='Server व्यस्त है। जवाब न आने पर Login स्क्रीन पर दोबारा कोशिश कर सकेंगे।';},23000));
+    stageTimers.push(setTimeout(()=>{if(!visitorNode('accountLoginLoading')?.hidden)description.textContent='सर्वर के जवाब का इंतज़ार है। दोबारा Sign in दबाने की ज़रूरत नहीं है।';},23000));
   }
   try{
     const response=await fetch('https://mp-tenders-api.onrender.com/api/accounts'+path,{
@@ -357,6 +356,7 @@ async function enforceAccountAccess(){
     if(Number.isFinite(data?.server_time))accountClockOffset=data.server_time*1000-(data.receivedAt||Date.now());
     accountApplyMaintenance();
   }).catch(()=>{});
+  const restore=new AbortController();
   const status=visitorNode('visitorStatus'),forms=['SignIn','SignUp','Forgot','Reset'];
   function mode(name){
     visitorNode('telegramGate').classList.toggle('account-signup',name==='SignUp');
@@ -432,6 +432,7 @@ async function enforceAccountAccess(){
   return new Promise(resolve=>{
     for(const [name,path] of [['SignIn','/signin'],['SignUp','/signup']])visitorNode('account'+name+'Form').addEventListener('submit',async event=>{
       event.preventDefault();const form=event.currentTarget;if(accountBusyForms.has(name)||!accountFormReady(name)||!form.reportValidity())return;
+      restore.abort();
       accountSetBusy(name,true);status.textContent='Account check हो रहा है…';
       const payload=name==='SignIn'?{mobile:visitorNode('accountLoginMobile').value.trim(),password:visitorNode('accountLoginPassword').value}:{first_name:visitorNode('visitorName').value.trim(),middle_name:visitorNode('visitorMiddleName').value.trim(),last_name:visitorNode('visitorLastName').value.trim(),tehsil:visitorNode('visitorTehsil').value,mobile:visitorNode('visitorMobile').value.trim(),district:visitorNode('visitorDistrict').value.trim(),password:visitorNode('accountNewPassword').value,confirm_password:visitorNode('accountConfirmPassword').value};
       try{await accountUnlock(await accountPost(path,payload));resolve(true)}catch(error){
@@ -441,6 +442,30 @@ async function enforceAccountAccess(){
       }finally{accountSetBusy(name,false);accountUpdateAllSubmits()}
     });
     const token=localStorage.getItem(VISITOR_SESSION_KEY);
-    if(token&&!resetToken&&!accountMaintenanceActive()){status.textContent='Saved login check हो रहा है…';accountPost('/session',{session_token:token}).then(async data=>{await accountUnlock(data);resolve(true)}).catch(error=>{if(error.status===401)localStorage.removeItem(VISITOR_SESSION_KEY);status.textContent=error.message})}
+    if(token&&!resetToken&&!accountMaintenanceActive()){
+      const current=()=>!restore.signal.aborted&&localStorage.getItem(VISITOR_SESSION_KEY)===token;
+      const expiry=Number(localStorage.getItem(ACCOUNT_EXPIRY_KEY));
+      if(expiry&&accountNow()>=expiry){
+        localStorage.removeItem(VISITOR_SESSION_KEY);
+        localStorage.removeItem(ACCOUNT_EXPIRY_KEY);
+        status.textContent='पुराना सत्र समाप्त हो गया है। Sign in करें।';
+        return;
+      }
+      status.textContent='पुराना सत्र जाँच रहे हैं…';
+      // While Render starts, an explicit submit supersedes the old session.
+      let timer;
+      Promise.race([ready.catch(()=>null),new Promise(done=>{timer=setTimeout(done,5000)})])
+        .then(async()=>{
+          clearTimeout(timer);
+          if(!current())return;
+          const data=await accountPost('/session',{session_token:token},restore);
+          if(!current())return;
+          await accountUnlock(data);resolve(true);
+        }).catch(error=>{
+          if(!current())return;
+          if(error.status===401)localStorage.removeItem(VISITOR_SESSION_KEY);
+          status.textContent=error.message;
+        });
+    }
   });
 }

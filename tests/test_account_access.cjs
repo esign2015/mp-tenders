@@ -122,5 +122,25 @@ assert(html.indexOf('id="visitorMobile"')<html.indexOf('id="visitorName"'));
  now=Date.parse('2026-10-03T00:30:00+05:30');ctx.accountApplyMaintenance();assert(node('accountMaintenanceNotice').hidden);assert(!node('accountSignInForm').hidden);
  local.set('token','another-token');reply={ok:false,status:401,json:async()=>({message:'Logged in on another device'})};await ctx.accountCheckSession();assert(!local.has('token'));assert.equal(session.get('mp_account_notice'),'Logged in on another device');
  local.set('token','retry-token');reply={ok:false,status:503,json:async()=>({message:'Temporary unavailable'})};await ctx.accountCheckSession();assert.equal(local.get('token'),'retry-token');ctx.accountLogout();assert(!local.has('token'));
+ // A late failed restore must not clear a newer explicit login.
+ now=Date.parse('2026-10-03T09:00:00+05:30');
+ local.clear();local.set('token','stale');fail=false;reply=null;unlocked=false;
+ let late,oldSignal;
+ ctx.fetch=(url,options)=>{
+   if(url.endsWith('/session')){
+     oldSignal=options.signal;
+     return new Promise(done=>{late=()=>done({ok:false,status:401,json:async()=>({message:'stale'})})});
+   }
+   return originalFetch(url,options);
+ };
+ ctx.enforceAccountAccess();await new Promise(r=>setImmediate(r));
+ assert(oldSignal&&!oldSignal.aborted);
+ node('accountLoginMobile').value='9876543210';node('accountLoginPassword').value='Private1!';
+ await node('accountSignInForm').submit({preventDefault(){},currentTarget:node('accountSignInForm')});
+ assert(oldSignal.aborted);assert.equal(local.get('token'),'account-token');
+ late();await new Promise(r=>setImmediate(r));assert.equal(local.get('token'),'account-token');
+ local.set('token','expired');local.set('mp_account_daily_expiry_v1',String(now-1));oldSignal=null;
+ ctx.enforceAccountAccess();await new Promise(r=>setImmediate(r));
+ assert(!local.has('token'));assert.equal(oldSignal,null);
  console.log('PASS: logout handler, profile controls, daily 23:30 IST logout, maintenance until 00:30 IST and refresh keeps the session and signup routing preserves mobile/password, duplicate signup returns to signin with mobile only, unknown forgot cannot open WhatsApp, registered forgot link, failed login stays locked and successful login clears passwords.');
 })().catch(e=>{console.error(e);process.exitCode=1});

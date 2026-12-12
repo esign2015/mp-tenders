@@ -199,7 +199,10 @@ class Accounts:
         # Independent remote calls overlap their network/startup time. The Sheet
         # still serializes mutations; every rate check must pass before login.
         checks=self.rate_checks(mobile)
-        batch_mode=os.getenv('GOOGLE_SHEETS_BATCH_ACCOUNT_LOOKUP','auto')
+        # The deployed legacy endpoint ignores rate_checks. Start all three
+        # independent reads/checks together even on the first request after boot.
+        # Upgraded deployments can explicitly enable batch mode or auto detection.
+        batch_mode=os.getenv('GOOGLE_SHEETS_BATCH_ACCOUNT_LOOKUP','0')
         if batch_mode=='1' or (batch_mode=='auto' and self._batch_lookup_supported is not False):
             result=self.operation('lookup',mobile=mobile,rate_checks=checks)
             limits=result.get('rate_results')
