@@ -6,7 +6,7 @@ const userToolBusy=new Set();
 
 function userToolClearAccess(){
   userToolCheckedMobile='';
-  userToolNode('collectorGrant').disabled=true;userToolNode('collectorRevoke').disabled=true;userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
+  userToolNode('excelGrant').disabled=true;userToolNode('excelRevoke').disabled=true;userToolNode('collectorGrant').disabled=true;userToolNode('collectorRevoke').disabled=true;userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
   userToolNode('userAccessStatus').textContent='';
 }
 function userToolDeny(code='404',message='यह पेज उपलब्ध नहीं है।'){
@@ -70,17 +70,18 @@ async function userToolRequest(path,body){
     throw error;
   }
 }
-async function userToolAccess(blocked,collector){
+async function userToolAccess(blocked,collector,excel){
   const mobile=userToolNode('userAccessMobile').value.trim();
   if(userToolBusy.has('access')||!userToolNode('userAccessForm').reportValidity()
-    ||((typeof blocked==='boolean'||typeof collector==='boolean')&&mobile!==userToolCheckedMobile))return;
+    ||((typeof blocked==='boolean'||typeof collector==='boolean'||typeof excel==='boolean')&&mobile!==userToolCheckedMobile))return;
   userToolBusy.add('access');
   const check=userToolNode('userAccessForm').querySelector('button[type="submit"]');
-  check.disabled=true;userToolNode('collectorGrant').disabled=true;userToolNode('collectorRevoke').disabled=true;userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
+  check.disabled=true;userToolNode('excelGrant').disabled=true;userToolNode('excelRevoke').disabled=true;userToolNode('collectorGrant').disabled=true;userToolNode('collectorRevoke').disabled=true;userToolNode('userBlock').disabled=true;userToolNode('userUnblock').disabled=true;
   userToolNode('userAccessStatus').textContent='User की जानकारी जाँची जा रही है…';
   try{
     const body={mobile};if(typeof blocked==='boolean')body.blocked=blocked;
     if(typeof collector==='boolean')body.collector_allowed=collector;
+    if(typeof excel==='boolean')body.collector_excel_allowed=excel;
     const data=await userToolRequest('/api/admin/accounts/access',body);
     if(userToolNode('userAccessMobile').value.trim()!==mobile)return;
     userToolCheckedMobile=mobile;
@@ -90,6 +91,11 @@ async function userToolAccess(blocked,collector){
       userToolNode('collectorGrant').disabled=data.collector_allowed;
       userToolNode('collectorRevoke').disabled=!data.collector_allowed;
     }
+    if(typeof data.collector_excel_allowed==='boolean'&&data.collector_allowed){
+      userToolNode('userAccessStatus').textContent+=data.collector_excel_allowed?' · Excel डाउनलोड चालू':' · Excel डाउनलोड बंद';
+      userToolNode('excelGrant').disabled=data.collector_excel_allowed||data.blocked;
+      userToolNode('excelRevoke').disabled=!data.collector_excel_allowed||data.blocked;
+    }
     userToolNode('userBlock').disabled=data.blocked;userToolNode('userUnblock').disabled=!data.blocked;
   }catch(error){userToolClearAccess();if(userToolToken)userToolNode('userAccessStatus').textContent=error.message}
   finally{check.disabled=false;userToolBusy.delete('access')}
@@ -98,6 +104,8 @@ userToolNode('userAccessMobile').addEventListener('input',userToolClearAccess);
 userToolNode('userAccessForm').onsubmit=event=>{event.preventDefault();return userToolAccess()};
 userToolNode('collectorGrant').onclick=()=>userToolAccess(undefined,true);
 userToolNode('collectorRevoke').onclick=()=>userToolAccess(undefined,false);
+userToolNode('excelGrant').onclick=()=>userToolAccess(undefined,undefined,true);
+userToolNode('excelRevoke').onclick=()=>userToolAccess(undefined,undefined,false);
 userToolNode('userBlock').onclick=()=>userToolAccess(true);
 userToolNode('userUnblock').onclick=()=>userToolAccess(false);
 userToolNode('passwordResetMobile').addEventListener('input',()=>{

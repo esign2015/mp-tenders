@@ -25,6 +25,10 @@ def require_collector_access(record):
     if record.get('collector_allowed') is not True:
         raise AccountError('इस खाते को Collector की अनुमति नहीं है। Admin से संपर्क करें।',403,'collector_denied')
 
+def collector_excel_allowed(record):
+    return record.get('collector_allowed') is True and record.get('collector_excel_allowed', True) is True
+
+
 def collector_client():
     return (request.path.startswith('/api/collector/') or
             request.headers.get('Origin','').startswith('chrome-extension://'))
@@ -437,17 +441,28 @@ def install(server):
         p=request.get_json(silent=True) or {};mobile=account_mobile(server,p.get('mobile'))
         record=accounts.get(mobile=mobile) if mobile else None
         if not record:raise AccountError('Registered account नहीं मिला।',404)
-        if 'collector_allowed' in p:
-            allowed=p['collector_allowed']
-            if type(allowed) is not bool or 'blocked' in p:raise AccountError('Invalid Collector permission.')
+        permissions = [key for key in ('collector_allowed', 'collector_excel_allowed') if key in p]
+        if permissions:
+            if len(permissions) != 1 or 'blocked' in p:
+                raise AccountError('एक बार में एक अनुमति बदलें।')
+            key = permissions[0]
+            allowed = p[key]
+            if type(allowed) is not bool:
+                raise AccountError('Invalid Collector permission.')
             for _ in range(3):
-                if bool(record.get('collector_allowed'))==allowed:break
+                if key == 'collector_excel_allowed':
+                    require_collector_access(record)
+                default = key == 'collector_excel_allowed'
+                if record.get(key, default) is allowed:
+                    break
                 from bidder_tools import audit
-                audit(record,email,'collector_grant' if allowed else 'collector_revoke')
-                record['collector_allowed']=allowed
-                if accounts.update(record,record['revision']):break
+                audit(record,email,key+('_grant' if allowed else '_revoke'))
+                record[key] = allowed
+                if accounts.update(record,record['revision']):
+                    break
                 record=accounts.get(user_id=record['user_id'])
-            else:raise AccountError('Permission save फिर प्रयास करें।',409)
+            else:
+                raise AccountError('Permission save फिर प्रयास करें।',409)
         if 'blocked' in p:
             if type(p['blocked']) is not bool:raise AccountError('Invalid block status.')
             for _ in range(3):
@@ -458,7 +473,7 @@ def install(server):
                 if accounts.update(record,revision):break
                 record=accounts.get(user_id=record['user_id'])
             else:raise AccountError('Status save फिर प्रयास करें।',409)
-        response=jsonify({'ok':True,'profile':public_profile(record),'blocked':bool(record.get('blocked')),'collector_allowed':record.get('collector_allowed') is True})
+        response=jsonify({'ok':True,'profile':public_profile(record),'blocked':bool(record.get('blocked')),'collector_allowed':record.get('collector_allowed') is True,'collector_excel_allowed':collector_excel_allowed(record)})
         response.headers['Cache-Control']='no-store';return response
 
     @app.post('/api/admin/accounts/reset-link')

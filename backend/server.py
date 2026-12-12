@@ -902,6 +902,51 @@ def collector_key():
     except RuntimeError as exc:
         return jsonify({"ok":False,"message":str(exc)}),503
 
+@app.post("/api/collector/download.xlsx")
+def collector_download_excel():
+    from account_access import AccountError, require_collector_access, collector_excel_allowed
+    from flask import send_file
+    from io import BytesIO, StringIO
+    from openpyxl import Workbook
+    from openpyxl.cell import WriteOnlyCell
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    import requests
+
+    record = account_service.authenticate(request.headers.get("X-Collector-Session"))
+    require_collector_access(record)
+    if not collector_excel_allowed(record):
+        raise AccountError("Admin ने Excel डाउनलोड की अनुमति बंद की है।", 403, "collector_excel_denied")
+
+    url = "https://raw.githubusercontent.com/esign2015/mp-tenders/tender-data/all_tenders_org_detailed.csv"
+    try:
+        source = requests.get(url, timeout=(5, 20))
+        source.raise_for_status()
+        reader = csv.reader(StringIO(source.content.decode("utf-8-sig"), newline=""))
+        headers = next(reader)
+    except (requests.RequestException, UnicodeError, StopIteration, csv.Error):
+        return jsonify(ok=False, message="Dashboard डेटा अभी डाउनलोड के लिए उपलब्ध नहीं है।"), 503
+
+    workbook = Workbook(write_only=True)
+    destination = workbook.create_sheet("MP Tenders")
+
+    def excel_text(value):
+        cell = WriteOnlyCell(destination, value=ILLEGAL_CHARACTERS_RE.sub("", value)[:32767])
+        cell.data_type = "s"
+        return cell
+
+    destination.append([excel_text(value) for value in headers])
+    for row in reader:
+        destination.append([excel_text(value) for value in row])
+
+    buffer = BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    response = send_file(buffer, as_attachment=True, download_name="MP_Tenders.xlsx",
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @app.post("/api/collector/sync")
 @app.post("/api/admin/collector-json")
 def collector_json_import():
