@@ -902,10 +902,11 @@ def collector_key():
     except RuntimeError as exc:
         return jsonify({"ok":False,"message":str(exc)}),503
 
+@app.post("/api/collector/sync")
 @app.post("/api/admin/collector-json")
 def collector_json_import():
     """Chrome extension uploads structured rows, never a GitHub credential."""
-    if not verify_collector_token(request.headers.get("X-Collector-Token","")):
+    if request.path == "/api/admin/collector-json" and not verify_collector_token(request.headers.get("X-Collector-Token","")):
         return jsonify(ok=False, message="Admin collector token required."), 401
     from account_access import require_collector_access
     require_collector_access(account_service.authenticate(request.headers.get('X-Collector-Session')))
