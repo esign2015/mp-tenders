@@ -1,31 +1,56 @@
 {
   "policy_version": "official-portal-v1",
   "live_verification": {
-    "status": "verified",
-    "checked_at": "2026-12-12T12:10:57.394496+05:30",
-    "snapshot_at": "2026-12-11T17:31:36.286Z",
-    "inventory_source": "copied-list",
+    "status": "mismatch",
+    "checked_at": "2026-12-12T12:11:20.705164+05:30",
+    "snapshot_at": "2026-12-12T11:31:47.683056+05:30",
+    "inventory_source": "cached-snapshot",
     "portal_tender_count": 5521,
-    "verified_unique_ids": 5521,
-    "dashboard_live_count": 5417,
-    "closed_or_cancelled_count": 104,
+    "verified_unique_ids": 5406,
+    "dashboard_live_count": 5406,
+    "closed_or_cancelled_count": 0,
     "excluded_master_only_live_count": 0,
     "excluded_master_only_live_ids": [],
     "missing_ids": [],
     "invalid_closing_ids": [],
-    "errors": [],
-    "counts_match": true,
+    "errors": [
+      "Organisation count mismatch: Department of Higher Education",
+      "Organisation count mismatch: Director General of Prisons and Correctional Services",
+      "Organisation count mismatch: Directorate Urban Administration and Development",
+      "Organisation count mismatch: Directorate of Fisheries",
+      "Organisation count mismatch: Directorate of Health Services",
+      "Organisation count mismatch: Directorate of Medical Education",
+      "Organisation count mismatch: Directorate of Panchayati Raj",
+      "Organisation count mismatch: Directorate of Public Instruction",
+      "Organisation count mismatch: Directorate of Social Justice and Welfare",
+      "Organisation count mismatch: Directorate of Technical Education",
+      "Organisation count mismatch: District Collectorate",
+      "Organisation count mismatch: Excise Department",
+      "Organisation count mismatch: Jiwaji University - Gwalior",
+      "Organisation count mismatch: MP Forest Department",
+      "Organisation count mismatch: MP Lokayukt Organisation",
+      "Organisation count mismatch: MP Police",
+      "Organisation count mismatch: MP Power Transmission Co. Ltd.",
+      "Organisation count mismatch: Madhya Pradesh Madhya Kshetra Vidyut Vitaran Company Limited",
+      "Organisation count mismatch: Madhya Pradesh Paschim Kshetra Vidyut Vitran Company Ltd",
+      "Organisation count mismatch: Madhya Pradesh Poorv Kshetra Vidyut Vitaran Company Limited",
+      "Organisation count mismatch: Minor Forest Produce Processing and Research Center",
+      "Organisation count mismatch: PWD-PIU",
+      "Organisation count mismatch: Rajya Shiksha Kendra M.P",
+      "Portal total and unique Tender IDs differ"
+    ],
+    "counts_match": false,
     "overnight_policy": "Keep verified inventory from 19:00 through 09:00; replace only with a new verified copy"
   },
-  "updated_at": "2026-12-12T06:40:58.235825+00:00",
+  "updated_at": "2026-12-12T06:41:21.877401+00:00",
   "snapshot_at": "2026-12-11T17:31:36.286Z",
   "organisation_count": 97,
   "portal_tender_count": 5521,
-  "copied_tenders": 5521,
+  "copied_tenders": 5406,
   "detail_complete": 1616,
   "detail_failed": 0,
   "detail_skipped": 0,
-  "detail_pending": 3905,
+  "detail_pending": 3790,
   "organisations": [
     {
       "organisation": "Atal Indore City Transport Services Ltd - Indore",
@@ -87,22 +112,22 @@
       "serial": "6",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 12,
-      "copied_tenders": 12,
+      "copied_tenders": 11,
       "detail_complete": 5,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 7
+      "detail_pending": 6
     },
     {
       "organisation": "Director General of Prisons and Correctional Services",
       "serial": "7",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 39,
-      "copied_tenders": 39,
+      "copied_tenders": 35,
       "detail_complete": 8,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 31
+      "detail_pending": 27
     },
     {
       "organisation": "Directorate Farmer Welfare And Agriculture Development",
@@ -142,11 +167,11 @@
       "serial": "11",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 3412,
-      "copied_tenders": 3412,
+      "copied_tenders": 3401,
       "detail_complete": 1265,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 2147
+      "detail_pending": 2136
     },
     {
       "organisation": "Directorate of Animal Husbandry",
@@ -175,22 +200,22 @@
       "serial": "14",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 10,
-      "copied_tenders": 10,
+      "copied_tenders": 9,
       "detail_complete": 6,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 4
+      "detail_pending": 3
     },
     {
       "organisation": "Directorate of Health Services",
       "serial": "15",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 62,
-      "copied_tenders": 62,
+      "copied_tenders": 56,
       "detail_complete": 16,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 46
+      "detail_pending": 40
     },
     {
       "organisation": "Directorate of Horticulture and Food Processing",
@@ -208,33 +233,33 @@
       "serial": "17",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 22,
-      "copied_tenders": 22,
+      "copied_tenders": 21,
       "detail_complete": 3,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 19
+      "detail_pending": 18
     },
     {
       "organisation": "Directorate of Panchayati Raj",
       "serial": "18",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 27,
-      "copied_tenders": 27,
+      "copied_tenders": 26,
       "detail_complete": 1,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 26
+      "detail_pending": 25
     },
     {
       "organisation": "Directorate of Public Instruction",
       "serial": "19",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 10,
-      "copied_tenders": 10,
+      "copied_tenders": 9,
       "detail_complete": 0,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 10
+      "detail_pending": 9
     },
     {
       "organisation": "Directorate of Public Prosecution",
@@ -263,22 +288,22 @@
       "serial": "22",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 1,
-      "copied_tenders": 1,
+      "copied_tenders": 0,
       "detail_complete": 0,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 1
+      "detail_pending": 0
     },
     {
       "organisation": "Directorate of Technical Education",
       "serial": "23",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 6,
-      "copied_tenders": 6,
+      "copied_tenders": 5,
       "detail_complete": 3,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 3
+      "detail_pending": 2
     },
     {
       "organisation": "Directorate of Town And Country Planning",
@@ -296,11 +321,11 @@
       "serial": "25",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 71,
-      "copied_tenders": 71,
+      "copied_tenders": 70,
       "detail_complete": 14,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 57
+      "detail_pending": 56
     },
     {
       "organisation": "District Education Offices",
@@ -340,11 +365,11 @@
       "serial": "29",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 47,
-      "copied_tenders": 47,
+      "copied_tenders": 33,
       "detail_complete": 0,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 47
+      "detail_pending": 33
     },
     {
       "organisation": "General Administration Department - Registrar",
@@ -450,11 +475,11 @@
       "serial": "39",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 1,
-      "copied_tenders": 1,
+      "copied_tenders": 0,
       "detail_complete": 0,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 1
+      "detail_pending": 0
     },
     {
       "organisation": "M P Vidhan Sabha",
@@ -527,11 +552,11 @@
       "serial": "46",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 84,
-      "copied_tenders": 84,
+      "copied_tenders": 76,
       "detail_complete": 16,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 68
+      "detail_pending": 60
     },
     {
       "organisation": "MP Housing and Infrastructure Development Board",
@@ -571,22 +596,22 @@
       "serial": "50",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 1,
-      "copied_tenders": 1,
+      "copied_tenders": 0,
       "detail_complete": 0,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 1
+      "detail_pending": 0
     },
     {
       "organisation": "MP Police",
       "serial": "51",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 49,
-      "copied_tenders": 49,
+      "copied_tenders": 45,
       "detail_complete": 8,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 41
+      "detail_pending": 37
     },
     {
       "organisation": "MP Police Housing and Infrastructure Development Corporation Ltd",
@@ -604,11 +629,11 @@
       "serial": "53",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 46,
-      "copied_tenders": 46,
+      "copied_tenders": 43,
       "detail_complete": 12,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 34
+      "detail_pending": 31
     },
     {
       "organisation": "MP State Agricultural Marketing Board",
@@ -736,11 +761,11 @@
       "serial": "65",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 49,
-      "copied_tenders": 49,
+      "copied_tenders": 28,
       "detail_complete": 2,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 47
+      "detail_pending": 26
     },
     {
       "organisation": "Madhya Pradesh Madhyam",
@@ -758,22 +783,22 @@
       "serial": "67",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 67,
-      "copied_tenders": 67,
+      "copied_tenders": 54,
       "detail_complete": 5,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 62
+      "detail_pending": 49
     },
     {
       "organisation": "Madhya Pradesh Poorv Kshetra Vidyut Vitaran Company Limited",
       "serial": "68",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 60,
-      "copied_tenders": 60,
+      "copied_tenders": 56,
       "detail_complete": 1,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 59
+      "detail_pending": 55
     },
     {
       "organisation": "Madhya Pradesh Power Generating Company Limited",
@@ -901,11 +926,11 @@
       "serial": "80",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 5,
-      "copied_tenders": 5,
+      "copied_tenders": 0,
       "detail_complete": 0,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 5
+      "detail_pending": 0
     },
     {
       "organisation": "Narmada Valley Development Authority",
@@ -945,11 +970,11 @@
       "serial": "84",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 78,
-      "copied_tenders": 78,
+      "copied_tenders": 77,
       "detail_complete": 19,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 59
+      "detail_pending": 58
     },
     {
       "organisation": "Principal Revenue Commissioner",
@@ -1022,11 +1047,11 @@
       "serial": "91",
       "snapshot_at": "2026-12-11T17:31:36.286Z",
       "portal_tender_count": 15,
-      "copied_tenders": 15,
+      "copied_tenders": 4,
       "detail_complete": 1,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 14
+      "detail_pending": 3
     },
     {
       "organisation": "Rural Engineering Service",
@@ -1095,8 +1120,8 @@
       "detail_pending": 19
     }
   ],
-  "organisation_count_mismatches": 0,
-  "legacy_verification_pending": 3905,
+  "organisation_count_mismatches": 23,
+  "legacy_verification_pending": 3790,
   "missing_district_count": 9,
   "missing_district_ids": [
     "2026_DGPCS_552003_1",
@@ -1109,8 +1134,8 @@
     "2026_MPPGC_542852_1",
     "2026_MPPGC_542916_1"
   ],
-  "known_pincode_count": 368,
-  "department_count": 303,
+  "known_pincode_count": 360,
+  "department_count": 284,
   "missing_pincode_count": 0,
   "missing_pincode_ids": []
 }
