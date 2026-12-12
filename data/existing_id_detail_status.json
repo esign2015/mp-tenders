@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-12T08:53:28.264164+00:00",
   "success": 1616,
-  "failed": 105,
+  "failed": 123,
   "success_ids": [
     "2023_UAD_300816_5",
     "2023_UAD_300817_5",
@@ -1735,6 +1735,24 @@
     "2026_MPPGC_539366_1",
     "2026_MPPGC_539417_1",
     "2026_MPPGC_539702_1",
+    "2026_MPPGC_539821_1",
+    "2026_MPPGC_539968_1",
+    "2026_MPPGC_540074_1",
+    "2026_MPPGC_540075_1",
+    "2026_MPPGC_540089_1",
+    "2026_MPPGC_540288_1",
+    "2026_MPPGC_541068_1",
+    "2026_MPPGC_541352_1",
+    "2026_MPPGC_541724_1",
+    "2026_MPPGC_541734_1",
+    "2026_MPPGC_541911_1",
+    "2026_MPPGC_541945_1",
+    "2026_MPPGC_542092_1",
+    "2026_MPPGC_542180_1",
+    "2026_MPPGC_542275_1",
+    "2026_MPPGC_542277_1",
+    "2026_MPPGC_542605_1",
+    "2026_MPPGC_542852_1",
     "2026_PKVVC_551376_1",
     "2026_PKVVC_551544_1"
   ],
@@ -2256,40 +2274,22 @@
     "2026_MPPGC_538479_1",
     "2026_MPPGC_538485_1",
     "2026_MPPGC_539630_1",
-    "2026_MPPGC_539821_1",
     "2026_MPPGC_539936_1",
     "2026_MPPGC_539947_1",
     "2026_MPPGC_539949_1",
-    "2026_MPPGC_539968_1",
     "2026_MPPGC_540069_1",
     "2026_MPPGC_540070_1",
     "2026_MPPGC_540072_1",
-    "2026_MPPGC_540074_1",
-    "2026_MPPGC_540075_1",
     "2026_MPPGC_540085_1",
-    "2026_MPPGC_540089_1",
     "2026_MPPGC_540110_1",
     "2026_MPPGC_540236_1",
-    "2026_MPPGC_540288_1",
-    "2026_MPPGC_541068_1",
-    "2026_MPPGC_541352_1",
     "2026_MPPGC_541588_1",
     "2026_MPPGC_541619_1",
     "2026_MPPGC_541621_1",
     "2026_MPPGC_541677_1",
-    "2026_MPPGC_541724_1",
-    "2026_MPPGC_541734_1",
     "2026_MPPGC_541743_1",
     "2026_MPPGC_541866_1",
     "2026_MPPGC_541898_1",
-    "2026_MPPGC_541911_1",
-    "2026_MPPGC_541945_1",
-    "2026_MPPGC_542092_1",
-    "2026_MPPGC_542180_1",
-    "2026_MPPGC_542275_1",
-    "2026_MPPGC_542277_1",
-    "2026_MPPGC_542605_1",
-    "2026_MPPGC_542852_1",
     "2026_MPPGC_542889_1",
     "2026_MPPGC_542916_1",
     "2026_MPPGC_543186_1",
@@ -8683,7 +8683,97 @@
       "Tender ID": "2026_MPPGC_539366_1",
       "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_539821_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_539968_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_540074_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_540075_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_540089_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_540288_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_541068_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_541352_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_541724_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_541734_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_541911_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_542092_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_541945_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_542180_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_542275_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_542277_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_542605_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_542852_1",
+      "error": "RuntimeError: Search Tender input not found",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-12T09:32:32.368643+00:00"
+  "updated_at": "2026-12-12T09:34:24.959495+00:00"
 }
