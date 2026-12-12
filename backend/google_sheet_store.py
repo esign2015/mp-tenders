@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import re
+import queue
 import time
 import uuid
 
@@ -16,6 +17,26 @@ import requests
 
 SHEET_ID = '1VHILTCBB-CR0srqOTmaxf0b17wWJCpaOuMpVp_KphKw'
 logger = logging.getLogger(__name__)
+
+
+# Lease one client per in-flight call. Reuse TLS connections across the
+# lookup and session save, without sharing cookies or concurrent Session state.
+_clients = queue.LifoQueue(maxsize=6)
+
+
+def _post(url, **kwargs):
+    try:
+        client = _clients.get_nowait()
+    except queue.Empty:
+        client = requests.Session()
+    try:
+        return client.post(url, **kwargs)
+    finally:
+        client.cookies.clear()
+        try:
+            _clients.put_nowait(client)
+        except queue.Full:
+            client.close()
 
 
 class SheetStoreError(RuntimeError):
@@ -43,7 +64,7 @@ def call(action, **fields):
         started = time.monotonic()
         try:
             # Apps Script cold starts can exceed 20 seconds before replying.
-            response = requests.post(url, json=envelope, timeout=(10, 60))
+            response = _post(url, json=envelope, timeout=(10, 60))
             if not response.ok:
                 raise SheetStoreError('Google Sheet service is unavailable. Please retry.')
             result = response.json()

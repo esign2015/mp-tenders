@@ -352,7 +352,11 @@ function accountSetBusy(name,busy){
 function accountUpdateAllSubmits(){for(const name of ['SignIn','SignUp','Forgot','Reset'])accountUpdateSubmit(name)}
 async function enforceAccountAccess(){
   // Begin backend startup while the user fills the login form.
-  fetch('https://mp-tenders-api.onrender.com/api/accounts/ready',{cache:'no-store'}).then(r=>r.json()).then(data=>{if(Number.isFinite(data.server_time))accountClockOffset=data.server_time*1000-Date.now();accountApplyMaintenance()}).catch(()=>{});
+  const ready=window.accountReadyPromise || fetch('https://mp-tenders-api.onrender.com/api/accounts/ready',{cache:'no-store'}).then(r=>r.json());
+  ready.then(data=>{
+    if(Number.isFinite(data?.server_time))accountClockOffset=data.server_time*1000-(data.receivedAt||Date.now());
+    accountApplyMaintenance();
+  }).catch(()=>{});
   const status=visitorNode('visitorStatus'),forms=['SignIn','SignUp','Forgot','Reset'];
   function mode(name){
     visitorNode('telegramGate').classList.toggle('account-signup',name==='SignUp');

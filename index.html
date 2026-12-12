@@ -3,6 +3,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>
+window.accountReadyPromise = fetch('https://mp-tenders-api.onrender.com/api/accounts/ready',{cache:'no-store'})
+  .then(r=>r.json()).then(data=>({...data,receivedAt:Date.now()})).catch(()=>null);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#203b91"><link rel="manifest" href="./manifest.webmanifest">
 <title>SAR Digital Services, Kannod | MP Tender Live Dashboard</title>
 
@@ -2103,7 +2107,7 @@ body.telegram-locked .site-footer{visibility:hidden}
 </style>
 <script src="assets/visitor_access.js?v=8"></script>
 <script src="assets/bidder_tools.js?v=1"></script>
-<script src="assets/account_access.js?v=25"></script>
+<script src="assets/account_access.js?v=26"></script>
 
 
 

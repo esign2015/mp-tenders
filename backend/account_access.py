@@ -60,7 +60,8 @@ def queue_affidavit_mirror(visitor_id,profile):
     return True
 
 PASSWORD_METHOD='scrypt:32768:8:3'
-_DUMMY_HASH=generate_password_hash('no-account-'+secrets.token_hex(24),method=PASSWORD_METHOD)
+# Always do the same scrypt work for missing accounts, without hashing on boot.
+_DUMMY_HASH=PASSWORD_METHOD+'$'+secrets.token_hex(8)+'$'+secrets.token_hex(64)
 SESSION_SECONDS=30*24*3600
 MAINTENANCE_MESSAGE='Website under maintenance. Please login after 12:30 AM IST.'
 
@@ -274,13 +275,21 @@ class Accounts:
         response=jsonify({'ok':True,'session_token':token,'session_expires_at':min(session['expires'],next_daily_logout()),'server_time':time.time(),'new_login':new_login,'visitor_id':record['user_id'],'profile':public_profile(record),'bidder_tools':__import__('bidder_tools').tools_state(record),'profile_corrections':profile_corrections(record),'affidavit_profile':aff,'affidavit_profile_canonical':isinstance(record.get('affidavit_profile'),dict),'details_id':details_id,'storage':'google_sheets' if sheets.enabled() else self.server.user_db_backend()})
         response.headers['Cache-Control']='no-store';return response
 
+def prepare_storage():
+    # One read on Render worker boot, outside readiness and login handlers.
+    # No real account, session changes or rate-limit consumption.
+    try:sheets.call('account_get',user_id=str(uuid.uuid4()))
+    except sheets.SheetStoreError:logger.warning('Account storage warmup unavailable')
+
 def install(server):
+    if os.getenv('RENDER_SERVICE_ID') and sheets.enabled() and not maintenance_active():
+        _detail_pool.submit(prepare_storage)
     accounts=Accounts(server);app=server.app
     @app.errorhandler(AccountError)
     def account_error(error):return jsonify({'ok':False,'message':str(error),'code':error.code,'server_time':time.time()}),error.status
     @app.before_request
     def start_account_timing():
-        if request.path.startswith('/api/accounts/'):
+        if request.path.startswith(('/api/accounts/','/api/collector/')):
             g.account_started=time.monotonic();g.account_timings=[]
     @app.after_request
     def finish_account_timing(response):
@@ -288,6 +297,8 @@ def install(server):
             elapsed=time.monotonic()-g.account_started
             stages=getattr(g,'account_timings',[])
             response.headers['Server-Timing']=', '.join([f'storage{index};desc="{action}";dur={seconds*1000:.1f}' for index,(action,seconds) in enumerate(stages)]+[f'account;dur={elapsed*1000:.1f}'])
+            if request.path.endswith('/signin') and request.method=='POST' and elapsed>=5:
+                logger.warning('Slow sign-in elapsed=%.2fs stages=%s',elapsed,[(name,round(seconds,2)) for name,seconds in stages])
             logger.info('Account request path=%s status=%s elapsed=%.2fs storage_calls=%s',request.path,response.status_code,elapsed,len(stages))
         return response
     @app.before_request

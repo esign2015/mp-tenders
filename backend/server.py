@@ -15,11 +15,10 @@ from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 
-from scraper import scrape_mp_tenders
 import google_sheet_store as sheet_store
 
 app = Flask(__name__)
-CORS(app, expose_headers=["Server-Timing"])
+CORS(app, expose_headers=["Server-Timing"], max_age=600)
 
 @app.errorhandler(sheet_store.SheetStoreError)
 def sheet_store_error(error):
@@ -1037,6 +1036,7 @@ def tenders():
 
 @app.post("/api/fetch")
 def fetch():
+    from scraper import scrape_mp_tenders
     return jsonify(scrape_mp_tenders(CSV_FILE))
 
 

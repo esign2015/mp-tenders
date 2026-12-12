@@ -17,10 +17,17 @@ class SheetStoreTests(unittest.TestCase):
         self.pg.stop();self.db.stop();self.env.stop();self.tmp.cleanup()
     def data(self):return {'registration_id':str(uuid.uuid4()),'name':'Test user','mobile':'9876543210','district':'Dewas'}
     def affidavit(self):return {'bidderName':'Test user','firmName':'Firm','status':'Proprietor','place':'Dewas','email':'office@example.test','relative':'no','relativeName':'','relativePost':'','relativePosting':''}
+    def test_reuses_connection_without_cookies(self):
+        pool=store.queue.LifoQueue(maxsize=2)
+        with patch.object(store,'_clients',pool),patch.object(store.requests,'Session') as factory:
+            store._post('https://example.test')
+            store._post('https://example.test')
+            factory.assert_called_once()
+            self.assertEqual(factory.return_value.cookies.clear.call_count,2)
     def test_remote_requests_are_signed_and_retry_uses_same_request_id(self):
         import requests
         response=Mock(ok=True);response.json.return_value={'ok':True,'profile':{}}
-        with patch.object(store.requests,'post',side_effect=[requests.Timeout(),response]) as post:
+        with patch.object(store.requests.Session,'post',side_effect=[requests.Timeout(),response]) as post:
             store.call('read_affidavit',visitor_id=str(uuid.uuid4()))
         first=post.call_args_list[0].kwargs['json'];second=post.call_args_list[1].kwargs['json']
         self.assertEqual(first,second)
@@ -32,7 +39,7 @@ class SheetStoreTests(unittest.TestCase):
         import requests
         record={'user_id':str(uuid.uuid4()),'mobile':'+919876543210','password_hash':'scrypt:test','sessions':[{'hash':'original','expires':123}]}
         response=Mock(ok=True);response.json.return_value={'ok':True,'record':{**record,'revision':1}}
-        with patch.object(store.requests,'post',side_effect=[requests.Timeout(),response]) as post:
+        with patch.object(store.requests.Session,'post',side_effect=[requests.Timeout(),response]) as post:
             result=store.call('account_create',record=record)
         self.assertEqual(result['record']['sessions'],record['sessions'])
         self.assertEqual([json.loads(c.kwargs['json']['payload'])['action'] for c in post.call_args_list],['account_create','account_get'])
@@ -41,7 +48,7 @@ class SheetStoreTests(unittest.TestCase):
         record={'user_id':str(uuid.uuid4()),'sessions':[{'hash':'original'}]}
         read=Mock(ok=True);read.json.return_value={'ok':True,'record':{**record,'sessions':[{'hash':'different'}]}}
         retry=Mock(ok=True);retry.json.return_value={'ok':False,'status':409,'message':'Already registered'}
-        with patch.object(store.requests,'post',side_effect=[requests.Timeout(),read,retry]):
+        with patch.object(store.requests.Session,'post',side_effect=[requests.Timeout(),read,retry]):
             with self.assertRaises(store.SheetStoreError):store.call('account_create',record=record)
     def test_obsolete_registration_is_gone_and_canonical_account_profile_is_remote(self):
         from copy import deepcopy
