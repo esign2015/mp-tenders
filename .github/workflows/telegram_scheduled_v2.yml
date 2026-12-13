@@ -2,7 +2,7 @@ name: MP Tender Telegram Scheduled Alerts v2
 on:
   schedule:
     - cron: "30 2 * * *" # 08:00 AM IST, independent of extraction
-    - cron: "30 10 * * *" # 04:00 PM IST, Closing Tomorrow
+    - cron: "30 13 * * *" # 07:00 PM IST, private collection reminder
     - cron: "*/5 * * * *"
   workflow_run:
     workflows: ["MP Tender Daily Scraper"]
@@ -34,10 +34,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install reportlab pypdf
+      - run: pip install reportlab pypdf requests
       - name: Deliver unsent daily Telegram alert
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python backend/scheduled_telegram_delivery.py
       - name: Publish confirmed delivery or retry state

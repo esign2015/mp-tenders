@@ -57,11 +57,24 @@ def deliver(root, mode, key, extraction_result='', alert_module=None):
         with patch.dict(os.environ, {'NOTIFY_MODE': mode, 'MORNING_EXTRACTION_RESULT': extraction_result}), \
              patch.object(alert_module, 'telegram_message', wrapped('text', alert_module.telegram_message)), \
              patch.object(alert_module, 'telegram_document', wrapped('document', alert_module.telegram_document)):
-            result = alert_module.main()
-            if result not in (None, 0):
-                raise RuntimeError('Telegram alert did not finish')
-        if not any(value.get('kind') == 'document' for value in operations.values()):
-            raise RuntimeError('No Telegram PDF delivery receipt')
+            if mode == 'admin_collection':
+                from signup_alerts import configured_call, private_destination
+                destination = private_destination(configured_call, os.getenv('TELEGRAM_ADMIN_CHAT_ID', ''))
+                result = alert_module.telegram_message(
+                    os.environ['TELEGRAM_BOT_TOKEN'].strip(), destination,
+                    '🔔 आज का MP Tender डेटा कलेक्शन करें।\n'
+                    'Collector में क्रम से Active Tenders, Corrigendum और Cancelled / Retender चलाएँ। '
+                    'फिर Dashboard पर सिंक की स्थिति देखें।\n'
+                    'https://tenders.codinglms.xyz/admin/'
+                )
+            else:
+                result = alert_module.main()
+                if result not in (None, 0):
+                    raise RuntimeError('Telegram alert did not finish')
+        kind = 'text' if mode == 'admin_collection' else 'document'
+        expected = 2 if mode == 'morning_bundle' else 1
+        if sum(value.get('kind') == kind for value in operations.values()) != expected:
+            raise RuntimeError('Telegram delivery receipts incomplete')
         ledger['completed_at'] = datetime.now(timezone.utc).isoformat()
         write_json(ledger_path, ledger)
         state_path = root / 'data/telegram_schedule.json'
@@ -102,7 +115,7 @@ def main():
     _, mode, key = due
     if mode == 'evening_new':
         extraction_result = completion.get('result', 'not-refreshed')
-    if mode in {'morning', 'afternoon'} and not extraction_result:
+    if mode in {'morning', 'morning_bundle', 'afternoon'} and not extraction_result:
         summary = read_json(root / 'data/inventory_counts.json')
         try:
             stamp = datetime.fromisoformat(summary.get('snapshot_at', '')).astimezone(IST)

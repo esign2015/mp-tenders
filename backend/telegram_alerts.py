@@ -112,7 +112,7 @@ def valid_reference(value):
     return "" if re.search(r"\b20\d{2}_[A-Z0-9]+_\d+_\d+\b", text, re.I) else text
 
 
-def load_report_rows(path=CSV_PATH, now=None):
+def load_report_rows(path=CSV_PATH, now=None, *, include_inactive=False):
     """Join the same detail and current-list fields used by the dashboard."""
     path = Path(path)
     by_id = {}
@@ -155,7 +155,7 @@ def load_report_rows(path=CSV_PATH, now=None):
                 for key, value in row.items():
                     if not clean(base.get(key)) and clean(value):
                         base[key] = value
-    active_ids = current_portal_ids(path.parent, now)
+    active_ids = None if include_inactive else current_portal_ids(path.parent, now)
     return [row for tid, row in by_id.items() if active_ids is None or tid in active_ids]
 
 def morning_inventory_rows(rows, root):
@@ -496,22 +496,32 @@ def main():
 
     now = datetime.now(IST)
     today = now.date()
-    d = today.strftime("%d-%m-%Y")
-    rows = live_rows(load_report_rows())
+    include_inactive = mode == "morning_bundle" or (mode == "manual" and os.getenv("MANUAL_REPORT") == "new_last_3_days")
+    published_rows = load_report_rows(include_inactive=include_inactive)
+    rows = live_rows(published_rows, now)
     footer = f"🌐 वेबसाइट: {SITE_URL}\n\n📢 टेलीग्राम चैनल: {TELEGRAM_URL}\n\n👤 व्यवस्थापक: https://t.me/rdgyan"
-    if mode == "morning":
+    if mode in {"morning", "morning_bundle"}:
         rows = morning_inventory_rows(rows, CSV_PATH.parent)
     if mode == "manual":
         report = clean(os.getenv("MANUAL_REPORT", "closing_today")).lower()
         view = clean(os.getenv("MANUAL_VIEW", "table")).lower()
-        if report not in {"closing_today", "closing_tomorrow", "new_today"} or view != "table":
+        if report not in {"closing_today", "closing_tomorrow", "new_today", "new_last_3_days"} or view != "table":
             raise RuntimeError("Invalid manual report or view")
     else:
-        report = {"morning":"closing_today", "afternoon":"closing_tomorrow", "evening_new":"new_today"}.get(mode)
+        report = {"morning":"closing_today", "afternoon":"closing_tomorrow", "evening_new":"new_today", "morning_bundle":"closing_today"}.get(mode)
         view = "table"
         if report is None:
             raise RuntimeError(f"Unknown NOTIFY_MODE: {mode}")
 
+    reports = (report, "new_last_3_days") if mode == "morning_bundle" else (report,)
+    for report in reports:
+        send_report(token, chat_id, mode, report, rows, published_rows, now, footer)
+    return 0
+
+
+def send_report(token, chat_id, mode, report, rows, published_rows, now, footer):
+    today = now.date()
+    d = today.strftime("%d-%m-%Y")
     if report == "closing_today":
         selected = [r for r in rows if is_on_date(r.get("Closing Date"), today)]
         label, english = "आज अंतिम तिथि वाले टेंडर", "Closing Today"
@@ -521,6 +531,13 @@ def main():
         selected = [r for r in rows if is_on_date(r.get("Closing Date"), tomorrow)]
         label, english = f"कल अंतिम तिथि वाले टेंडर ({tomorrow.strftime('%d/%m/%Y')})", "Closing Tomorrow"
         heading = f"📋 कल ({tomorrow.strftime('%d-%m-%Y')}) अंतिम तिथि वाले {len(selected)} टेंडर की सूची"
+    elif report == "new_last_3_days":
+        start = today - timedelta(days=2)
+        selected = [r for r in published_rows
+                    if (stamp := parse_date(r.get("Published Date"))) and start <= stamp.date() <= today and stamp <= now]
+        english = "New Published Last 3 Days"
+        heading = (f"📋 पिछले 3 दिनों में प्रकाशित {len(selected)} टेंडर की सूची "
+                   f"({start:%d-%m-%Y} से {today:%d-%m-%Y})")
     else:
         selected = [r for r in rows if is_on_date(r.get("Published Date"), today)]
         label, english = "आज प्रकाशित नए टेंडर", "New Published Today"
@@ -547,11 +564,8 @@ def main():
     title = f"{english} {d} • {len(selected)} tenders"
     report_date = today + timedelta(days=1) if report == "closing_tomorrow" else today
     filename = f"MP_Tenders_{english.replace(' ', '_')}_{report_date.strftime('%d-%m-%Y')}.pdf"
-    pdf = make_pdf(selected, filename, title, total_available=len(rows), filter_detail=english, filter_live=False)
-    # One PDF message per report. The Hindi report accompanies the document
-    # itself, keeping the daily channel total at three messages.
+    pdf = make_pdf(selected, filename, title, total_available=len(published_rows if report == "new_last_3_days" else rows), filter_detail=english, filter_live=False)
     telegram_document(token, chat_id, pdf, message)
-    return 0
 
 
 def read_json_report(path):

@@ -27,6 +27,18 @@ def due_alert(cfg, state, now, extraction_result='', completion=None, new_sent_a
     if now.date().isoformat() < cfg.get('telegram_schedule_start_date', ''):
         return None
     current = now.hour * 60 + now.minute
+    if cfg.get('morning_two_pdfs'):
+        date = now.date().isoformat()
+        for mode, field, end in (
+            ('morning_bundle', 'morning_telegram_ist', '12:00'),
+            ('admin_collection', 'admin_collection_reminder_ist', '24:00'),
+        ):
+            if cfg.get(field):
+                target = hm(cfg[field])
+                key = f'{date}:{mode}'
+                if target <= current < hm(end) and state.get(mode) != key:
+                    return target, mode, key
+        return None
     due = []
     # These are the only daily channel reports. Legacy All-Tender settings
     # cannot re-enable a fourth report, including during delayed retries.

@@ -853,8 +853,7 @@ def admin_workflow_status():
         "retry_pending": "targeted-pending-retry.yml",
         "telegram_test": "telegram-test.yml",
         "closing_today": "telegram_manual_pdf.yml",
-        "closing_tomorrow": "telegram_manual_pdf.yml",
-        "new_today": "telegram_manual_pdf.yml",
+        "new_last_3_days": "telegram_manual_pdf.yml",
     }
     workflow = mapping.get(action)
     if not workflow:
@@ -1030,7 +1029,7 @@ def admin_action():
     try:
         if action == "telegram_pdf":
             report = clean(payload.get("report", "closing_today"))
-            if report not in {"closing_today", "closing_tomorrow", "new_today"}:
+            if report not in {"closing_today", "new_last_3_days"}:
                 return jsonify({"ok": False, "message": "Invalid PDF report."}), 400
             view = clean(payload.get("view", "table")).lower()
             if view != "table":

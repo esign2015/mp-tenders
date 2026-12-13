@@ -10,8 +10,7 @@ on:
         type: choice
         options:
           - closing_today
-          - closing_tomorrow
-          - new_today
+          - new_last_3_days
 
       view:
         description: "PDF layout"

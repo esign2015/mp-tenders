@@ -135,4 +135,59 @@ class ThreeDailyReportsTests(unittest.TestCase):
             self.assertEqual(state['afternoon'], '2026-10-04:afternoon')
 
 
+class MorningBundleTests(unittest.TestCase):
+    def test_live_config_has_only_morning_pdfs_and_private_evening_reminder(self):
+        config = json.loads((Path(__file__).resolve().parents[1] / 'data/schedule_config.json').read_text())
+        clock = lambda h, m=0: datetime(2026, 12, 15, h, m, tzinfo=IST)
+        self.assertIsNone(due_alert(config, {}, clock(7, 59)))
+        self.assertEqual(due_alert(config, {}, clock(8))[1], 'morning_bundle')
+        self.assertIsNone(due_alert(config, {'morning_bundle': '2026-12-15:morning_bundle'}, clock(9)))
+        self.assertIsNone(due_alert(config, {}, clock(12)))
+        self.assertIsNone(due_alert(config, {}, clock(16)))
+        self.assertEqual(due_alert(config, {}, clock(19))[1], 'admin_collection')
+        self.assertIsNone(due_alert(config, {'admin_collection': '2026-12-15:admin_collection'}, clock(20)))
+
+    def test_morning_bundle_date_boundary_and_resume(self):
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None): return cls(2027, 1, 1, 8, 0, tzinfo=IST)
+        rows = [
+            {'Tender ID': 'today', 'Closing Date': '01-Jan-2027 06:00 PM', 'Published Date': '30-Dec-2026 10:00 AM'},
+            {'Tender ID': 'closed', 'Closing Date': '31-Dec-2026 06:00 PM', 'Published Date': '31-Dec-2026 10:00 AM'},
+            {'Tender ID': 'new', 'Closing Date': '02-Jan-2027 06:00 PM', 'Published Date': '01-Jan-2027 07:00 AM'},
+            {'Tender ID': 'old', 'Closing Date': '02-Jan-2027 06:00 PM', 'Published Date': '29-Dec-2026 10:00 AM'},
+            {'Tender ID': 'future', 'Closing Date': '02-Jan-2027 06:00 PM', 'Published Date': '01-Jan-2027 09:00 AM'},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root/'all_tenders_org_detailed.csv'; path.write_text('Tender ID\n')
+            receipt = {'ok': True, 'result': {'message_id': 42}}
+            with patch.dict(os.environ, {'TELEGRAM_BOT_TOKEN':'test','TELEGRAM_CHAT_ID':'channel'}), \
+                 patch.object(alerts, 'CSV_PATH', path), patch.object(alerts, 'datetime', Clock), \
+                 patch.object(alerts, 'load_report_rows', return_value=rows), \
+                 patch.object(alerts, 'make_pdf', return_value=Path('test.pdf')) as pdf, \
+                 patch.object(alerts, 'telegram_document', side_effect=[receipt, RuntimeError('offline'), receipt]) as doc:
+                with self.assertRaises(RuntimeError):
+                    deliver(root, 'morning_bundle', '2027-01-01:morning_bundle')
+                self.assertFalse((root/'data/telegram_schedule.json').exists())
+                deliver(root, 'morning_bundle', '2027-01-01:morning_bundle')
+                self.assertEqual(doc.call_count, 3)
+                self.assertEqual([row['Tender ID'] for row in pdf.call_args_list[0].args[0]], ['today'])
+                self.assertEqual({row['Tender ID'] for row in pdf.call_args_list[1].args[0]}, {'today','closed','new'})
+                self.assertIn('30-12-2026', doc.call_args.args[3])
+
+    def test_collection_reminder_uses_private_destination_and_receipt(self):
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {'TELEGRAM_BOT_TOKEN':'test','TELEGRAM_CHAT_ID':'channel','TELEGRAM_ADMIN_CHAT_ID':'123'}), \
+             patch('signup_alerts.private_destination', return_value=123) as verify, \
+             patch.object(alerts, 'telegram_document') as doc, \
+             patch.object(alerts, 'telegram_message', return_value={'result':{'message_id': 1}}) as send:
+            for _ in range(2):
+                deliver(directory, 'admin_collection', '2026-12-15:admin_collection')
+            self.assertEqual(verify.call_args.args[1], '123')
+            send.assert_called_once()
+            self.assertEqual(send.call_args.args[1], 123)
+            doc.assert_not_called()
+
+
 if __name__ == '__main__': unittest.main()
