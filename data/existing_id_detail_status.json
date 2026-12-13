@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-13T00:42:10.591231+00:00",
   "success": 1518,
-  "failed": 296,
+  "failed": 317,
   "success_ids": [
     "2025_DHS_463805_2",
     "2025_MPPGC_409217_2",
@@ -1540,6 +1540,7 @@
     "2026_DTCP_550376_1",
     "2026_DoA_552076_1",
     "2026_DoF_552558_1",
+    "2026_DoPR_552759_1",
     "2026_EOW_552836_1",
     "2026_EXCIS_550919_1",
     "2026_EXCIS_551898_1",
@@ -1557,7 +1558,9 @@
     "2026_GDACU_547270_1",
     "2026_GDACU_547866_1",
     "2026_MADHY_551451_1",
+    "2026_MKVVC_529518_1",
     "2026_MKVVC_549811_1",
+    "2026_MKVVC_553039_1",
     "2026_MPFD_548637_1",
     "2026_MPFD_548641_1",
     "2026_MPFD_550969_1",
@@ -1807,6 +1810,11 @@
     "2026_UAD_550238_1",
     "2026_UAD_550239_1",
     "2026_UAD_550240_1",
+    "2026_UAD_550241_1",
+    "2026_UAD_550286_1",
+    "2026_UAD_550302_1",
+    "2026_UAD_550385_1",
+    "2026_UAD_550414_1",
     "2026_UAD_550770_1",
     "2026_UAD_551197_1",
     "2026_UAD_551198_1",
@@ -1815,6 +1823,19 @@
     "2026_UAD_552096_1",
     "2026_UAD_552100_1",
     "2026_UAD_552106_1",
+    "2026_UAD_552253_1",
+    "2026_UAD_552254_1",
+    "2026_UAD_552255_1",
+    "2026_UAD_552256_1",
+    "2026_UAD_552257_1",
+    "2026_UAD_552258_1",
+    "2026_UAD_552259_1",
+    "2026_UAD_552260_1",
+    "2026_UAD_552261_1",
+    "2026_UAD_552262_1",
+    "2026_UAD_552263_1",
+    "2026_UAD_552264_1",
+    "2026_UAD_552265_1",
     "2026_UAD_552303_1",
     "2026_UAD_552308_1",
     "2026_UAD_552314_1",
@@ -1948,7 +1969,6 @@
     "2026_DoF_552952_1",
     "2026_DoF_553211_1",
     "2026_DoF_553212_1",
-    "2026_DoPR_552759_1",
     "2026_EOW_552897_1",
     "2026_EXCIS_553058_1",
     "2026_EXCIS_553109_1",
@@ -1960,13 +1980,11 @@
     "2026_MADHY_553024_1",
     "2026_MIDCL_551946_1",
     "2026_MIDCL_553019_1",
-    "2026_MKVVC_529518_1",
     "2026_MKVVC_541289_1",
     "2026_MKVVC_546096_1",
     "2026_MKVVC_546680_1",
     "2026_MKVVC_550721_1",
     "2026_MKVVC_552966_1",
-    "2026_MKVVC_553039_1",
     "2026_MKVVC_553060_1",
     "2026_MKVVC_553064_1",
     "2026_MKVVC_553222_1",
@@ -2489,7 +2507,6 @@
     "2026_UAD_550000_1",
     "2026_UAD_550001_1",
     "2026_UAD_550161_1",
-    "2026_UAD_550241_1",
     "2026_UAD_550274_1",
     "2026_UAD_550275_1",
     "2026_UAD_550276_1",
@@ -2501,13 +2518,9 @@
     "2026_UAD_550283_1",
     "2026_UAD_550284_1",
     "2026_UAD_550285_1",
-    "2026_UAD_550286_1",
     "2026_UAD_550287_1",
     "2026_UAD_550288_1",
     "2026_UAD_550289_1",
-    "2026_UAD_550302_1",
-    "2026_UAD_550385_1",
-    "2026_UAD_550414_1",
     "2026_UAD_550484_1",
     "2026_UAD_550505_1",
     "2026_UAD_550507_1",
@@ -2598,19 +2611,6 @@
     "2026_UAD_552203_2",
     "2026_UAD_552235_1",
     "2026_UAD_552241_1",
-    "2026_UAD_552253_1",
-    "2026_UAD_552254_1",
-    "2026_UAD_552255_1",
-    "2026_UAD_552256_1",
-    "2026_UAD_552257_1",
-    "2026_UAD_552258_1",
-    "2026_UAD_552259_1",
-    "2026_UAD_552260_1",
-    "2026_UAD_552261_1",
-    "2026_UAD_552262_1",
-    "2026_UAD_552263_1",
-    "2026_UAD_552264_1",
-    "2026_UAD_552265_1",
     "2026_UAD_552268_1",
     "2026_UAD_552268_10",
     "2026_UAD_552268_11",
@@ -6829,7 +6829,112 @@
       "Tender ID": "2026_UAD_550240_1",
       "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_550240_1",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550241_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_550241_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550286_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_550286_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550302_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_550302_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550385_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_550385_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550414_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_550414_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552254_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552254_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552253_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552253_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552255_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552255_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552256_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552256_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552257_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552257_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552258_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552258_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552259_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552259_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552260_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552260_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552261_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552261_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552262_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552262_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552263_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552263_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552264_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552264_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_552265_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_UAD_552265_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DoPR_552759_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_DoPR_552759_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MKVVC_529518_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MKVVC_529518_1",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MKVVC_553039_1",
+      "error": "RuntimeError: Search returned no matching Tender row for 2026_MKVVC_553039_1",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-13T01:48:23.187817+00:00"
+  "updated_at": "2026-12-13T01:50:28.476289+00:00"
 }
