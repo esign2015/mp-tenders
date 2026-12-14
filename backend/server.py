@@ -959,7 +959,6 @@ def collector_download_excel():
     from flask import send_file
     from io import BytesIO, StringIO
     from openpyxl import Workbook
-    from openpyxl.cell import WriteOnlyCell
     from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
     import requests
 
@@ -967,6 +966,15 @@ def collector_download_excel():
     require_collector_access(record)
     if not collector_excel_allowed(record):
         raise AccountError("Admin ने Excel डाउनलोड की अनुमति बंद की है।", 403, "collector_excel_denied")
+
+    if request.content_length and request.content_length > 12_000_000:
+        return jsonify(ok=False, message="Excel export input exceeds 12 MB."), 413
+    local = (request.get_json(silent=True) or {}) if request.is_json else {}
+    if not isinstance(local, dict):
+        return jsonify(ok=False, message="Invalid Excel export input."), 400
+    local_rows = local.get("rows", [])
+    if not isinstance(local_rows, list) or len(local_rows) > 15000:
+        return jsonify(ok=False, message="Invalid Excel export row count."), 400
 
     # Prefer the published data branch; fall back to the runtime CSV if GitHub
     # raw is temporarily unavailable. Never claim the fallback is current.
@@ -996,7 +1004,7 @@ def collector_download_excel():
             return jsonify(ok=False, message="Dashboard CSV उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें।"), 503
 
     from datetime import datetime, timezone
-    from nightly_cleanup import timed
+    from nightly_cleanup import parse_dt, timed
     from openpyxl.styles import Font, PatternFill, Alignment
     import re
 
@@ -1008,6 +1016,7 @@ def collector_download_excel():
         if extra not in columns:
             columns.append(extra)
     buckets = {"Active Tenders": [], "Cancelled": [], "Archived": [], "Corrigendum": []}
+    observed = {}
     seen = set()
     for values in data_rows:
         row = dict(zip(headers, values))
@@ -1015,6 +1024,7 @@ def collector_download_excel():
         if not tid or tid in seen:
             continue
         seen.add(tid)
+        observed[tid] = row
         status = " ".join(str(row.get(k, "")) for k in ("Status", "Tender Status")).lower()
         deadline = timed(row.get("Closing Date", ""))
         cancelled = bool(re.search(r"cancel|withdraw|retender|re-tender|re tender", status))
@@ -1036,6 +1046,34 @@ def collector_download_excel():
             corri_row["Export Category"] = "Corrigendum"
             buckets["Corrigendum"].append(corri_row)
 
+    from collector_import import FIELDS
+    local_fields = FIELDS | {"List Mode"}
+    pending = {}
+    for raw in local_rows:
+        if not isinstance(raw, dict):
+            continue
+        tid = raw.get("Tender ID")
+        if not isinstance(tid, str) or not re.fullmatch(r"20\d{2}_[A-Za-z0-9]+_\d+_\d+", tid):
+            continue
+        collected = parse_dt(raw.get("Collected At"))
+        if not collected:
+            continue
+        published = observed.get(tid, {})
+        stamps = [parse_dt(published.get(key)) for key in ("Collector Updated At", "Tested At")]
+        stamps = [stamp for stamp in stamps if stamp]
+        if source_label == "tender-data" and stamps and max(stamps) >= collected and raw.get("Sync Status") != "Pending upload":
+            continue
+        previous = pending.get(tid)
+        if previous and parse_dt(previous["Collected At"]) > collected:
+            continue
+        row = {key: value for key, value in raw.items() if key in local_fields and isinstance(value, str)}
+        pending[tid] = {**row, "Export Category": "Latest Run - Unsynced",
+                        "Exported At": now_utc.isoformat(), "Export Source": "Collector local storage",
+                        "Sync Status": "Pending upload" if raw.get("Sync Status") == "Pending upload" else "Dashboard confirmation pending"}
+    if pending:
+        buckets["Latest Run - Unsynced"] = list(pending.values())
+        columns += [key for key in dict.fromkeys(key for row in pending.values() for key in row) if key not in columns]
+
     workbook = Workbook()
     workbook.remove(workbook.active)
     for name, rows in buckets.items():
@@ -1047,11 +1085,13 @@ def collector_download_excel():
             col.font = Font(bold=True, color="FFFFFF")
             col.fill = PatternFill("solid", fgColor="17365D")
             col.alignment = Alignment(wrap_text=True)
-        for row in rows:
+        for row_number, row in enumerate(rows, 2):
             # Force all tender identifiers and other portal fields to remain
             # text; avoid Excel converting IDs or dates unexpectedly.
-            ws.append([ILLEGAL_CHARACTERS_RE.sub("", str(row.get(k, "")))[:32767]
-                       for k in columns])
+            for index, key in enumerate(columns, 1):
+                value = ILLEGAL_CHARACTERS_RE.sub("", str(row.get(key, "")))[:32767]
+                cell = ws.cell(row=row_number, column=index, value=value)
+                cell.data_type = "s"
         ws.auto_filter.ref = f"A1:{ws.cell(row=max(1, ws.max_row), column=len(columns)).coordinate}"
         ws.row_dimensions[1].height = 29
         for idx, key in enumerate(columns, 1):
@@ -1066,6 +1106,26 @@ def collector_download_excel():
     summary.append(["Master Unique IDs", len(seen)])
     summary.append(["Snapshot UTC", now_utc.isoformat()])
     summary.append(["Source", source_label])
+    run = local.get("run")
+    if isinstance(run, dict):
+        history = workbook.create_sheet("Run History")
+        history.append(["Field", "Value"])
+        history.freeze_panes = "B2"
+        for key in ("Run ID", "Run Started At", "Run From", "Run To", "Run Phase",
+                    "Run Published Min", "Run Published Max", "Portal Active Total", "Run Scanned", "Local Scan Issue"):
+            value = run.get(key)
+            if isinstance(value, str):
+                history.append([key, ILLEGAL_CHARACTERS_RE.sub("", value)[:200]])
+                history.cell(row=history.max_row, column=2).data_type = "s"
+        portal = run.get("Portal Active Total")
+        captured = run.get("Run Scanned")
+        if isinstance(portal, str) and portal.isdecimal() and isinstance(captured, str) and captured.isdecimal():
+            summary.append(["Portal Active Total", int(portal)])
+            summary.append(["Captured in latest run", int(captured)])
+            if not run.get("Run From"):
+                summary.append(["Full-scan count difference", int(portal) - int(captured)])
+        history.column_dimensions["A"].width = 27
+        history.column_dimensions["B"].width = 45
     summary.append(["Note", "Corrigendum can overlap status sheets; Active is based on Closing Date/Time."])
     summary.column_dimensions["A"].width = 29
     summary.column_dimensions["B"].width = 90
