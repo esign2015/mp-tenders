@@ -84,10 +84,11 @@ function accountApplyMaintenance(){
   accountWasInMaintenance=blocked;
   if(visitorNode('accountSignInForm'))accountUpdateAllSubmits();
 }
-let accountLogoutTimer=null,accountSessionTimer=null,accountSessionBusy=false;
+let accountLogoutTimer=null,accountSessionTimer=null,accountSessionBusy=false,accountLastSessionCheck=0;
 async function accountCheckSession(){
   const token=localStorage.getItem(VISITOR_SESSION_KEY);
-  if(!token||document.hidden||accountSessionBusy||accountExpired())return;
+  if(!token||document.hidden||accountSessionBusy||accountExpired()||Date.now()-accountLastSessionCheck<15000)return;
+  accountLastSessionCheck=Date.now();
   accountSessionBusy=true;
   try{await accountPost('/session-check',{session_token:token})}
   catch(error){if(error.status===401&&localStorage.getItem(VISITOR_SESSION_KEY)===token)accountLogout(error.message)}
@@ -433,6 +434,7 @@ async function enforceAccountAccess(){
     for(const [name,path] of [['SignIn','/signin'],['SignUp','/signup']])visitorNode('account'+name+'Form').addEventListener('submit',async event=>{
       event.preventDefault();const form=event.currentTarget;if(accountBusyForms.has(name)||!accountFormReady(name)||!form.reportValidity())return;
       restore.abort();
+      window.prefetchDashboardData?.();
       accountSetBusy(name,true);status.textContent='Account check हो रहा है…';
       const payload=name==='SignIn'?{mobile:visitorNode('accountLoginMobile').value.trim(),password:visitorNode('accountLoginPassword').value}:{first_name:visitorNode('visitorName').value.trim(),middle_name:visitorNode('visitorMiddleName').value.trim(),last_name:visitorNode('visitorLastName').value.trim(),tehsil:visitorNode('visitorTehsil').value,mobile:visitorNode('visitorMobile').value.trim(),district:visitorNode('visitorDistrict').value.trim(),password:visitorNode('accountNewPassword').value,confirm_password:visitorNode('accountConfirmPassword').value};
       try{await accountUnlock(await accountPost(path,payload));resolve(true)}catch(error){
@@ -451,6 +453,7 @@ async function enforceAccountAccess(){
         status.textContent='पुराना सत्र समाप्त हो गया है। Sign in करें।';
         return;
       }
+      window.prefetchDashboardData?.();
       status.textContent='पुराना सत्र जाँच रहे हैं…';
       // While Render starts, an explicit submit supersedes the old session.
       let timer;

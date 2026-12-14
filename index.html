@@ -2107,7 +2107,7 @@ body.telegram-locked .site-footer{visibility:hidden}
 </style>
 <script src="assets/visitor_access.js?v=8"></script>
 <script src="assets/bidder_tools.js?v=1"></script>
-<script src="assets/account_access.js?v=27"></script>
+<script src="assets/account_access.js?v=28"></script>
 
 
 
@@ -3285,6 +3285,19 @@ async function refreshPublishedData(){
 
 let dataLoadBusy = false;
 
+let tenderStartupRequests;
+function requestDashboardData(){
+  return Promise.allSettled([
+    loadFromCsv(), loadOrganisationTenderCsv(), loadLiveSnapshot(),
+    loadPortalTenderCountTotal(), loadInventoryMetadata()
+  ]);
+}
+window.prefetchDashboardData = () => {
+  // These are the public runtime files. Rendering still requires sign-in.
+  if(!tenderStartupRequests || Date.now()-tenderStartupRequests.started>30000){
+    tenderStartupRequests={started:Date.now(),result:requestDashboardData()};
+  }
+};
 async function loadData(){
   if(dataLoadBusy) return;
   dataLoadBusy = true;
@@ -3314,13 +3327,11 @@ async function loadData(){
        and organisation snapshot were downloaded one after another, which
        unnecessarily delayed the first visible tender rows.
     */
-    const [detailedResult, portalResult, snapshotResult, portalCountResult, metadataResult] = await Promise.allSettled([
-      loadFromCsv(),
-      loadOrganisationTenderCsv(),
-      loadLiveSnapshot(),
-      loadPortalTenderCountTotal(),
-      loadInventoryMetadata()
-    ]);
+    const prepared=tenderStartupRequests;
+    tenderStartupRequests=null;
+    let results=await (prepared && Date.now()-prepared.started<=60000 ? prepared.result : requestDashboardData());
+    if(prepared && results[0].status==='rejected' && results[1].status==='rejected')results=await requestDashboardData();
+    const [detailedResult, portalResult, snapshotResult, portalCountResult, metadataResult]=results;
 
     let data = detailedResult.status === "fulfilled"
       ? detailedResult.value
