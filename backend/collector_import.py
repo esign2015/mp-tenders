@@ -134,7 +134,20 @@ def active_run_status(checks, master, prior):
             and (not from_day or published >= from_day)
             and (not to_day or published.astimezone(IST).date() <= to_day.date())
         )
-        matches = portal is not None and portal == len(live) and scanned == covered
+        # A complete page traversal is not proof of a complete tender inventory.
+        # Never promote the shared checkpoint unless every expected portal row
+        # has been reconciled and the reported publication window is credible.
+        published_min = parse_dt(entry.get("Run Published Min"))
+        published_max = parse_dt(entry.get("Run Published Max"))
+        valid_window = (
+            published_min is not None and published_max is not None
+            and published_min <= published_max
+            and (not from_day or published_min >= from_day)
+            and (not to_day or published_max <= to_day)
+        )
+        matches = (portal is not None and portal > 0
+                   and portal == len(live) and scanned == covered
+                   and valid_window)
         state = phase
         if phase == "complete":
             state = "verified" if matches and extends_coverage else "mismatch"
@@ -144,6 +157,11 @@ def active_run_status(checks, master, prior):
             "to": entry.get("Run To", ""), "publish_min": entry.get("Run Published Min", ""),
             "publish_max": entry.get("Run Published Max", ""), "portal": portal,
             "scanned": scanned, "dashboard": len(live), "dashboard_in_range": covered, "state": state,
+            "count_gap": None if portal is None else portal-len(live),
+            "window_verified": valid_window,
+            "resume_from": (published_max-timedelta(minutes=20)).isoformat() if state == "verified" else
+                           verified.get("resume_from", ""),
+            "needs_recovery": state == "mismatch",
         }
         if not latest or (started, finished) >= (parse_dt(latest["started_at"]), parse_dt(latest["recorded_at"])):
             latest = record
