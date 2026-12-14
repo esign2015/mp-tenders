@@ -901,6 +901,55 @@ def collector_key():
     except RuntimeError as exc:
         return jsonify({"ok":False,"message":str(exc)}),503
 
+@app.post("/api/collector/queue")
+def collector_queue_api():
+    """Authenticated, persistent multi-PC task allocation. No implicit publish."""
+    from account_access import require_collector_access
+    import collector_queue as cq
+    import re
+    require_collector_access(account_service.authenticate(request.headers.get("X-Collector-Session")))
+    if not DATABASE_URL:
+        return jsonify(ok=False, message="Shared queue requires persistent DATABASE_URL; local SQLite cannot coordinate multiple Render instances."), 503
+    if request.content_length is None or request.content_length > 250000:
+        return jsonify(ok=False, message="Invalid queue request size."), 413
+    body=request.get_json(silent=True)
+    if not isinstance(body,dict):
+        return jsonify(ok=False,message="JSON object required"),400
+    action=body.get("action")
+    worker=str(body.get("worker_id",""))
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{8,90}",worker):
+        return jsonify(ok=False,message="Invalid worker ID"),400
+    conn=user_db()
+    try:
+        cq.setup(conn)
+        if action=="seed":
+            ids=body.get("tender_ids",[])
+            if not isinstance(ids,list) or len(ids)>2000:
+                return jsonify(ok=False,message="Max 2000 IDs per seed"),400
+            result={"accepted":cq.seed(conn,ids)}
+        elif action=="claim":
+            result={"tasks":cq.claim(conn,worker,body.get("limit",5))}
+        elif action=="heartbeat":
+            items=body.get("tasks",[])
+            if not isinstance(items,list):
+                return jsonify(ok=False,message="Invalid tasks"),400
+            result={"renewed":cq.heartbeat(conn,worker,items,bool(body.get("captcha")))}
+        elif action=="complete":
+            tid=body.get("tender_id","")
+            lease=body.get("lease_id","")
+            detail=body.get("detail",{})
+            if not isinstance(detail,dict) or not cq.ID.fullmatch(str(tid)) or len(str(lease))>90:
+                return jsonify(ok=False,message="Invalid completion"),400
+            result={"accepted":cq.complete(conn,worker,tid,lease,detail)}
+        elif action=="stats":
+            result=cq.stats(conn)
+        else:
+            return jsonify(ok=False,message="Unknown action"),400
+        return jsonify(ok=True,**result)
+    finally:
+        conn.close()
+
+
 @app.post("/api/collector/download.xlsx")
 def collector_download_excel():
     from account_access import AccountError, require_collector_access, collector_excel_allowed
