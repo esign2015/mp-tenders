@@ -3574,6 +3574,14 @@ function displayTenderValue(row,key){
   if(currentLanguage==="hi" && row._hi && row._hi[key]) return row._hi[key];
   return row[key];
 }
+function cardOrganisationUnit(row){
+  const organisation=clean(row["Organisation"]).toLowerCase();
+  const chain=clean(row["Organisation Chain"]).split(/\|+/).map(clean).filter(Boolean);
+  const unit=["Sub Division","Division","Department"].map(key=>clean(row[key]));
+  return [...unit,...chain.slice(1).reverse()].find(value=>
+    value && !/^(?:-|—|n\/?a|not applicable)$/i.test(value) && value.toLowerCase()!==organisation
+  ) || "";
+}
 async function translateVisibleTenderRows(){
   if(currentLanguage!=="hi") return;
   const token=++translationRunToken;
@@ -3746,8 +3754,7 @@ function renderCardWindow(){
     const title=escapeHtml(displayTenderValue(row,"Title"))||"—";
     const org=escapeHtml(displayTenderValue(row,"Organisation"))||"—";
     const district=escapeHtml(getDistrictInfo(row).name||"—");
-    const department=clean(row["Department"]);
-    const districtOffice=/^District\s+(?:[a-z]+\s+){0,5}Office\s+\S/i.test(department) ? department : "";
+    const organisationUnit=cardOrganisationUnit(row);
     const category=escapeHtml(displayTenderValue(row,"Product Category"))||"—";
     const location=escapeHtml(displayTenderValue(row,"Location"))||district;
     const corr=escapeHtml(displayTenderValue(row,"Corrigendum"))||"—";
@@ -3759,7 +3766,7 @@ function renderCardWindow(){
         </div>
         <div class="tender-card-ref">#${n} • Ref: ${escapeHtml(displayTenderValue(row,"Reference Number"))||"—"}</div>
         <div class="tender-card-title" title="${title}"><span class="tender-card-title-text">${title}</span></div>
-        <div class="tender-card-org">${org}${districtOffice?" | "+escapeHtml(districtOffice):district==="—"?"":" - "+district}</div>
+        <div class="tender-card-org">${org}${organisationUnit?" | "+escapeHtml(organisationUnit):district==="—"?"":" - "+district}</div>
         <div class="tender-card-metrics">
           <div class="tender-card-metric"><span>Category</span><b>${category}</b></div>
           <div class="tender-card-metric"><span>Location</span><b title="${location}">${location}</b></div>
