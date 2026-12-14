@@ -3757,7 +3757,7 @@ function renderCardWindow(){
         </div>
         <div class="tender-card-ref">#${n} • Ref: ${escapeHtml(displayTenderValue(row,"Reference Number"))||"—"}</div>
         <div class="tender-card-title" title="${title}"><span class="tender-card-title-text">${title}</span></div>
-        <div class="tender-card-org">${org} • ${district}</div>
+        <div class="tender-card-org">${org}${district==="—"?"":" - "+district}</div>
         <div class="tender-card-metrics">
           <div class="tender-card-metric"><span>Category</span><b>${category}</b></div>
           <div class="tender-card-metric"><span>Location</span><b title="${location}">${location}</b></div>
