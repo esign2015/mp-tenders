@@ -142,8 +142,8 @@ def active_run_status(checks, master, prior):
         valid_window = (
             published_min is not None and published_max is not None
             and published_min <= published_max
-            and (not from_day or published_min >= from_day)
-            and (not to_day or published_max <= to_day)
+            and (not from_day or published_min.astimezone(IST).date() >= from_day.astimezone(IST).date())
+            and (not to_day or published_max.astimezone(IST).date() <= to_day.astimezone(IST).date())
         )
         matches = (portal is not None and portal > 0
                    and portal == len(live) and scanned == covered
