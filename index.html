@@ -3574,6 +3574,18 @@ function displayTenderValue(row,key){
   if(currentLanguage==="hi" && row._hi && row._hi[key]) return row._hi[key];
   return row[key];
 }
+function displayOrganisationChain(row){
+  const raw = clean(row["Organisation Chain"]);
+  const parts = raw ? raw.split(/\|+/) :
+    ["Organisation","Department","Division","Sub Division"].flatMap(key =>
+      clean(displayTenderValue(row,key)).split(/\|+/));
+  const distinct = new Map();
+  for(const part of parts.map(clean).filter(part => part && part !== "—")){
+    const key = part.toLowerCase();
+    if(!distinct.has(key)) distinct.set(key,part);
+  }
+  return [...distinct.values()].join(" › ");
+}
 async function translateVisibleTenderRows(){
   if(currentLanguage!=="hi") return;
   const token=++translationRunToken;
@@ -3744,7 +3756,7 @@ function renderCardWindow(){
   visibleRows.forEach((row,index)=>{
     const n=virtualStart+index+1;
     const title=escapeHtml(displayTenderValue(row,"Title"))||"—";
-    const org=escapeHtml(displayTenderValue(row,"Organisation"))||"—";
+    const org=escapeHtml(displayOrganisationChain(row))||"—";
     const district=escapeHtml(getDistrictInfo(row).name||"—");
     const category=escapeHtml(displayTenderValue(row,"Product Category"))||"—";
     const location=escapeHtml(displayTenderValue(row,"Location"))||district;
@@ -3852,7 +3864,7 @@ function renderVirtualWindow(){
         <td>${formatMoney(row["Tender Fee"])}</td>
         <td>${formatMoney(row["Processing Fee"])}</td>
         <td><strong>${formatMoney(totalFee(row))}</strong></td>
-        <td class="org-display-cell" title="${escapeHtml(displayTenderValue(row,"Organisation"))}">
+        <td class="org-display-cell" title="${escapeHtml(displayOrganisationChain(row))}">
   <span class="org-full">${escapeHtml(displayTenderValue(row,"Organisation")) || "—"}</span>
   <span class="org-short">${escapeHtml((clean(row["Tender ID"]).split("_")[1] || clean(row["Organisation"]).split(/\s+/)[0] || "—").toUpperCase()) || "—"}</span>
 </td>
