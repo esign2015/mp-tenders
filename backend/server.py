@@ -1013,7 +1013,18 @@ def collector_json_import():
         upstream_status = getattr(response, "status_code", None) or getattr(exc, "code", None)
         app.logger.warning("Collector import failed stage=%s error=%s upstream_status=%s",
                            stage, type(exc).__name__, upstream_status)
-        return jsonify(ok=False, message="Import failed; check token and GitHub workflow configuration."), 502
+        if stage == "upload":
+            if isinstance(exc, PermissionError) or upstream_status == 403:
+                message = "GitHub upload permission denied (403). Check Render GITHUB_ACTIONS_TOKEN Contents: Read and write."
+            elif isinstance(exc, KeyError):
+                message = "Render GITHUB_ACTIONS_TOKEN missing. Configure server environment."
+            else:
+                message = "GitHub upload failed. Check Render logs and GitHub token/repository access."
+        elif stage == "dispatch":
+            message = "GitHub workflow dispatch failed. Check Actions permissions and collector-import.yml."
+        else:
+            message = "Collector validation failed. Verify captured rows and required fields."
+        return jsonify(ok=False, message=message, stage=stage, upstream_status=upstream_status), 502
     finally:
         wb.close()
 
