@@ -17,7 +17,7 @@ from inventory_summary import detail_complete
 from nightly_cleanup import parse_dt, IST, POLICY, timed
 
 SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
-FIELDS = set(("Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
+FIELDS = set(("Portal Active Total|Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
               "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
               "Location|BOQ File Name|BOQ ZIP Name|BOQ File Name Source|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
               "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial|All Detail Fields|Detail Sections|Tender Documents|Cover Information|Online Bankers|Total Fee|Tender Category|Tender Type|Form of Contract|No. of Covers|Payment Mode|Tender Fee Exemption|EMD Exemption|EMD Fee Type|EMD Percentage|Period of Work|Tender Inviting Authority|Tender Inviting Authority Address|Status First Observed|Status Date Verified|Tender Status").split("|"))
@@ -50,7 +50,7 @@ def parse_workbook(raw):
                     if name in ("Cancelled","Retender"):
                         if row.get("Cancellation Date") and not parse_dt(row["Cancellation Date"]):
                             raise ValueError("Invalid cancellation date.")
-                    elif not parse_dt(row.get("Closing Date")):
+                    elif not parse_dt(row.get("Closing Date")) and row.get("Source") not in {"MP Corrigendum List", "MP Bidder Search"}:
                         raise ValueError("Invalid Closing Date for "+row["Tender ID"])
                 elif name == "Closing Calendar":
                     if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",row.get("Closing Date","")) or not row.get("Calendar Count","").isdigit():
@@ -60,7 +60,7 @@ def parse_workbook(raw):
                         raise ValueError("Invalid organisation count.")
                 result.append(row)
             data[name] = result
-        if not any(data[name] for name in SHEETS[:3]+("Cancelled","Retender")):
+        if not any(data[name] for name in SHEETS+("Cancelled","Retender")):
             raise ValueError("Excel में कोई रिकॉर्ड नहीं है।")
         return data
     finally:
@@ -109,6 +109,21 @@ def merge(data, root):
     prior=json.loads(audit_file.read_text(encoding="utf-8")) if audit_file.exists() else {}
     archive={r["id"]:r for r in prior.get("cancelled",[])}
     dates=dict(prior.get("checked",{}))
+    portal_active = prior.get("active_portal_observation") or {}
+    for entry in checks:
+        if entry.get("Source") != "active-portal-count":
+            continue
+        stamp = parse_dt(entry.get("Collected At"))
+        total = entry.get("Portal Active Total", "")
+        if stamp and total.isdigit() and stamp >= (parse_dt(portal_active.get("observed_at")) or parse_dt("1970-01-01")):
+            portal_active = {"total": int(total), "observed_at": stamp.isoformat()}
+    org_observations = dict(prior.get("organisation_observations", {}))
+    for entry in orgs:
+        name = entry["Organisation Name"]
+        stamp = parse_dt(entry["Collected At"])
+        if stamp and stamp >= (parse_dt(org_observations.get(name, {}).get("observed_at")) or parse_dt("1970-01-01")):
+            org_observations[name] = {"total": int(entry["Tender Count"]), "observed_at": stamp.isoformat()}
+
     revisions=dict(prior.get("revisions",{}))
     today=datetime.now(IST).date()
     status_file = root/'data/cleanup_status.json'
@@ -131,9 +146,17 @@ def merge(data, root):
         checked=[parse_dt(row.get(f)) for f in ("Collector Updated At","Tested At")]
         if any(t and t>parse_dt(when) for t in checked):
             continue
+        if incoming.get("Source") == "MP Bidder Search":
+            for field in ("Title", "Reference Number"):
+                if incoming.get(field) and not row.get(field):
+                    row[field] = incoming[field]
+            continue
         for field in FIELDS-{"Portal Serial","Organisation Chain","Collected At","Detail Read","Source","Last Serial","Tender Count","Organisation Name"}:
             if incoming.get(field):row[field]=incoming[field]
-        if id(incoming) in active_objects and row.get("Status","").lower() != "cancelled":row["Status"]="Open"
+        if id(incoming) in active_objects and row.get("Status","").lower() != "cancelled" and parse_dt(row.get("Closing Date")):
+            row["Status"]="Open"
+            if incoming.get("Source") == "MP Active Tender List":
+                row["Active List Observed At"] = when
         chain=incoming.get("Organisation Chain","").split("||")
         for field,value in zip(("Organisation","Department","Division","Sub Division"),chain):
             if value.strip():row[field]=value.strip()
@@ -143,10 +166,10 @@ def merge(data, root):
         row["Collector Updated At"]=when
         detail_at=incoming.get("Detail Checked At") or when
         if incoming.get("Detail Read")=="Yes" and parse_dt(detail_at) and (not event or event<=parse_dt(detail_at)):
-            dates[tid]=detail_at
             row.update({"Tested At":detail_at,"Search Route":"Active Tenders -> View","Detail Extracted":"YES"})
-            if not detail_complete(row):row["Detail Extracted"]="PENDING"
-        if incoming.get("Corrigendum"):
+            if detail_complete(row):dates[tid]=detail_at
+            else:row["Detail Extracted"]="PENDING"
+        if incoming.get("Corrigendum") or incoming.get("Corrigendum Published Date"):
             row["Corrigendum Last Checked"]=when
     # Status first-seen is not the cancellation event date; preserve that distinction.
     for status_name, rows in (("Cancelled",cancelled),("Retender",retender)):
@@ -214,7 +237,9 @@ def merge(data, root):
     audit={"cancelled":list(archive.values()),"checked":dates,"revisions":revisions,"updated_at":now,"calendar_dates_checked":len(calendar),"calendar_differences":calendar_differences,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),"cancelled_rows":len(cancelled),"retender_rows":len(retender),
            "organisation_portal_total":sum(totals.values()),"verified":verified,
            "differences":{org:{"portal":totals.get(org),"copied":copied[org]} for org in totals.keys()|copied.keys() if totals.get(org)!=copied[org]}}
-    (root/"data/collector_import.json").write_text(json.dumps(audit,ensure_ascii=False))
+    audit.update(active_portal_observation=portal_active, organisation_observations=org_observations,
+                 applied_uploads=prior.get("applied_uploads", {}))
+    audit_file.write_text(json.dumps(audit,ensure_ascii=False))
     paths=[path.name,"data/collector_import.json"]
     if verified:
         write_csv(root/"organisations.csv",[{**r,"Retrieved At":r.get("Collected At",now)} for r in orgs])
@@ -236,6 +261,12 @@ def apply_upload(digest, root):
     data=json.loads(gzip.decompress(packed))
     previous=(root/"all_tenders_org_detailed.csv").read_bytes()
     paths=merge(data,root)
+    audit_file=root/"data/collector_import.json"
+    audit=json.loads(audit_file.read_text(encoding="utf-8"))
+    receipts=audit["applied_uploads"]
+    receipts[digest]=datetime.now(timezone.utc).isoformat()
+    audit["applied_uploads"]=dict(sorted(receipts.items(), key=lambda item:item[1])[-2000:])
+    audit_file.write_text(json.dumps(audit,ensure_ascii=False), encoding="utf-8")
     history=root/"data/tender_changes.json"
     history.write_bytes(changes(previous,(root/paths[0]).read_bytes(),history.read_bytes() if history.exists() else b""))
     write_summary(root)

@@ -87,7 +87,7 @@ function csv(t){const rows=[];let row=[],v='',q=false;for(let i=0;i<t.length;i++
 function row(k,v,c=''){return '<div class="row"><span>'+k+'</span><b class="'+c+'">'+v+'</b></div>'}
 function esc(x){return String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 async function load(){const stamp=Date.now();document.getElementById('refreshTime').textContent='Refreshing…';try{
-const [st,manual,detailStatus,changes,verify,telegram,telegramHealth,mismatchRetry,manualTelegram,inventory,homeLatest]=await Promise.all([
+const [st,manual,detailStatus,changes,verify,telegram,telegramHealth,mismatchRetry,manualTelegram,inventory,homeLatest,collector]=await Promise.all([
   fetch(statusUrl+'?ts='+stamp,{cache:'no-store'}).then(r=>r.json()),
   fetch(manualTestUrl+'?ts='+stamp,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})),
   fetch(detailStatusUrl+'?ts='+stamp,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})),
@@ -98,7 +98,8 @@ const [st,manual,detailStatus,changes,verify,telegram,telegramHealth,mismatchRet
   fetch(mismatchRetryUrl+'?ts='+stamp,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})),
   fetch(manualTelegramUrl+'?ts='+stamp,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})),
   fetch(progressRoot+'inventory_counts.json?ts='+stamp,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Inventory summary unavailable');return r.json()}),
-  fetch(progressRoot+'home_latest_status.json?ts='+stamp,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+  fetch(progressRoot+'home_latest_status.json?ts='+stamp,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})),
+  fetch(progressRoot+'collector_import.json?ts='+stamp,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
 ]);
 if(inventory.policy_version!=='official-portal-v1')throw Error('Updated inventory summary pending');
 document.getElementById('homeLatest').innerHTML=row('Worker',esc(homeLatest.status||'Waiting for first run'))+row('Home copy time (IST)',homeLatest.copied_at?esc(new Date(homeLatest.copied_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST':'—')+row('Latest Tenders / Corrigenda',(homeLatest.latest_tenders||0)+' / '+(homeLatest.latest_corrigenda||0))+row('Details confirmed',(homeLatest.success_ids||[]).length)+row('Already complete',(homeLatest.unchanged_ids||[]).length)+row('Pending retry',(homeLatest.pending||[]).length)+row('Schedule / extraction budget','14 minutes / 12 minutes');
@@ -123,6 +124,13 @@ const cls=status.includes('fail')||status==='stalled'?'fail':status.includes('ru
 const detailDisplay=detailState==='completed'?(rem?'Batch finished — pending details will resume':'Details completed'):(detailStatus.status||'Not started');
 const displayStatus=isStalled?'STALLED / NOT UPDATING':(showDetail?detailDisplay:(st.status||'UNKNOWN'));
 document.getElementById('status').innerHTML='<div class="card"><div class="k">Status</div><div class="n"><span class="badge '+cls+'">'+esc(displayStatus)+'</span></div></div><div class="card"><div class="k">Total Tenders</div><div class="n">'+total.toLocaleString()+'</div></div><div class="card"><div class="k">Official Details Verified</div><div class="n ok">'+done.toLocaleString()+'</div></div><div class="card"><div class="k">Verification Pending</div><div class="n '+(rem?'warn':'ok')+'">'+rem.toLocaleString()+'</div></div>';
+const observed=collector.active_portal_observation;
+if(observed?.observed_at){
+ document.getElementById('status').insertAdjacentHTML('beforeend','<div class="card"><div class="k">Collector • Active page count</div><div class="n">'+(Number(observed.total)||0).toLocaleString()+'</div><div class="k">'+esc(new Date(observed.observed_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST</div></div>');
+}
+if(Object.keys(collector.organisation_observations||{}).length){
+ document.getElementById('status').insertAdjacentHTML('beforeend','<div class="card"><div class="k">Organisations with Collector counts</div><div class="n">'+Object.keys(collector.organisation_observations).length+'</div></div>');
+}
 const runSource=showDetail?detailStatus:st;
 const run=runSource.github_run_number||runSource.run_number||runSource.workflow_run||'Not reported';const rid=runSource.github_run_id||runSource.run_id||'Not reported';const sha=runSource.github_commit_sha||runSource.commit_sha||'Not reported';
 document.getElementById('run').innerHTML=row('GitHub Actions Run',esc(run),run==='Not reported'?'warn':'info')+row('Run ID',esc(rid),'mono')+row('Commit SHA',esc(sha),'mono')+row('Process Started',esc(runSource.started_at||runSource.process_started_at||'—'))+row('Last Data Update',esc(runSource.updated_at||'—'))+row('Deployment Page',location.origin+'/data/','mono');

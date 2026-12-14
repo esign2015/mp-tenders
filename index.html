@@ -2611,6 +2611,12 @@ function currentPortalAllows(row, now=Date.now()){
   if(revisedDeadline(row) && parseDate(row["Closing Date"]).getTime()>now) return true;
   if(!portalSnapshot) return true;
   if(portalActiveIds.has(clean(row["Tender ID"]))) return true;
+  // Show rows copied from the official Active list before the next Org snapshot.
+  const observed=Date.parse(clean(row["Active List Observed At"]));
+  const inventoryAt=Date.parse(clean(portalSnapshot.snapshot_at));
+  const observedClosing=parseDate(row["Closing Date"]);
+  if(Number.isFinite(observed) && (!Number.isFinite(inventoryAt)||observed>inventoryAt)
+     && observed<=now+120000 && observedClosing?.getTime()>now) return true;
   // A successful official lookup after the last full snapshot can discover
   // a new/reopened tender before the next organisation copy is published.
   const checked=Date.parse(clean(row["Tested At"]));
