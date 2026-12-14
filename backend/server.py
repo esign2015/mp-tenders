@@ -84,6 +84,9 @@ class _DBRow(dict):
 class _DBCursor:
     def __init__(self, cursor):
         self.cursor = cursor
+    @property
+    def rowcount(self):
+        return self.cursor.rowcount
     def fetchone(self):
         row = self.cursor.fetchone()
         if row is None:
