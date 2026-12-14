@@ -943,22 +943,88 @@ def collector_download_excel():
         except (OSError, UnicodeError, StopIteration, csv.Error, ValueError):
             return jsonify(ok=False, message="Dashboard CSV उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें।"), 503
 
-    workbook = Workbook(write_only=True)
-    destination = workbook.create_sheet("MP Tenders")
+    from datetime import datetime, timezone
+    from nightly_cleanup import timed
+    from openpyxl.styles import Font, PatternFill, Alignment
+    import re
 
-    def excel_text(value):
-        cell = WriteOnlyCell(destination, value=ILLEGAL_CHARACTERS_RE.sub("", value)[:32767])
-        cell.data_type = "s"
-        return cell
+    # Each Tender ID belongs to exactly one primary status sheet. Corrigendum
+    # is an additional event sheet and may intentionally overlap the others.
+    now_utc = datetime.now(timezone.utc)
+    columns = list(headers)
+    for extra in ("Export Category", "Exported At"):
+        if extra not in columns:
+            columns.append(extra)
+    buckets = {"Active Tenders": [], "Cancelled": [], "Archived": [], "Corrigendum": []}
+    seen = set()
+    for values in data_rows:
+        row = dict(zip(headers, values))
+        tid = (row.get("Tender ID") or "").strip()
+        if not tid or tid in seen:
+            continue
+        seen.add(tid)
+        status = " ".join(str(row.get(k, "")) for k in ("Status", "Tender Status")).lower()
+        deadline = timed(row.get("Closing Date", ""))
+        cancelled = bool(re.search(r"cancel|withdraw|retender|re-tender|re tender", status))
+        if cancelled:
+            category = "Cancelled"
+        elif deadline and deadline > now_utc:
+            category = "Active Tenders"
+        else:
+            category = "Archived"
+        exported = now_utc.isoformat()
+        row["Export Category"] = category
+        row["Exported At"] = exported
+        buckets[category].append(row)
+        corrigendum = " ".join(str(row.get(k, "")) for k in
+                              ("Corrigendum", "Corrigendum Type", "Corrigendum Last Checked",
+                               "Corrigendum Published Date"))
+        if corrigendum.strip():
+            corri_row = dict(row)
+            corri_row["Export Category"] = "Corrigendum"
+            buckets["Corrigendum"].append(corri_row)
 
-    destination.append([excel_text(value) for value in headers])
-    for row in data_rows:
-        destination.append([excel_text(value) for value in row])
+    workbook = Workbook()
+    workbook.remove(workbook.active)
+    for name, rows in buckets.items():
+        ws = workbook.create_sheet(name)
+        ws.freeze_panes = "B2"
+        ws.sheet_view.showGridLines = False
+        ws.append(columns)
+        for col in ws[1]:
+            col.font = Font(bold=True, color="FFFFFF")
+            col.fill = PatternFill("solid", fgColor="17365D")
+            col.alignment = Alignment(wrap_text=True)
+        for row in rows:
+            # Force all tender identifiers and other portal fields to remain
+            # text; avoid Excel converting IDs or dates unexpectedly.
+            ws.append([ILLEGAL_CHARACTERS_RE.sub("", str(row.get(k, "")))[:32767]
+                       for k in columns])
+        ws.auto_filter.ref = f"A1:{ws.cell(row=max(1, ws.max_row), column=len(columns)).coordinate}"
+        ws.row_dimensions[1].height = 29
+        for idx, key in enumerate(columns, 1):
+            letter = ws.cell(row=1, column=idx).column_letter
+            ws.column_dimensions[letter].width = (24 if key == "Tender ID" else
+                                                   55 if key in ("Title", "Work Description") else
+                                                   23 if "Date" in key else 19)
+    summary = workbook.create_sheet("Summary", 0)
+    summary.append(["Category", "Unique Tender IDs"])
+    for name, rows in buckets.items():
+        summary.append([name, len(rows)])
+    summary.append(["Master Unique IDs", len(seen)])
+    summary.append(["Snapshot UTC", now_utc.isoformat()])
+    summary.append(["Source", source_label])
+    summary.append(["Note", "Corrigendum can overlap status sheets; Active is based on Closing Date/Time."])
+    summary.column_dimensions["A"].width = 29
+    summary.column_dimensions["B"].width = 90
+    for cell in summary[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="17365D")
 
     buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
-    response = send_file(buffer, as_attachment=True, download_name="MP_Tenders.xlsx",
+    response = send_file(buffer, as_attachment=True, download_name="MP_Tenders_Categorized.xlsx",
                          mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Collector-Data-Source"] = source_label
