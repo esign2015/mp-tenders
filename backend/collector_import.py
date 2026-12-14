@@ -7,7 +7,7 @@ import json
 import re
 import zipfile
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -17,7 +17,7 @@ from inventory_summary import detail_complete
 from nightly_cleanup import parse_dt, IST, POLICY, timed
 
 SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
-FIELDS = set(("Portal Active Total|Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
+FIELDS = set(("Run ID|Run Started At|Run From|Run To|Run Phase|Run Baseline|Run Scanned|Run Published Min|Run Published Max|Portal Active Total|Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
               "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
               "Location|BOQ File Name|BOQ ZIP Name|BOQ File Name Source|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
               "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial|All Detail Fields|Detail Sections|Tender Documents|Cover Information|Online Bankers|Total Fee|Tender Category|Tender Type|Form of Contract|No. of Covers|Payment Mode|Tender Fee Exemption|EMD Exemption|EMD Fee Type|EMD Percentage|Period of Work|Tender Inviting Authority|Tender Inviting Authority Address|Status First Observed|Status Date Verified|Tender Status").split("|"))
@@ -93,6 +93,63 @@ def write_csv(path, rows):
         writer=csv.DictWriter(stream,fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
         writer.writeheader()
         writer.writerows(rows)
+
+
+def active_run_status(checks, master, prior):
+    latest = prior.get("latest_active_run") or {}
+    verified = prior.get("verified_active_run") or {}
+    for entry in sorted(checks, key=lambda row: row.get("Collected At", "")):
+        if entry.get("Source") != "active-run":
+            continue
+        started = parse_dt(entry.get("Run Started At"))
+        finished = parse_dt(entry.get("Collected At"))
+        phase = entry.get("Run Phase")
+        run_id = entry.get("Run ID", "")
+        if not started or not finished or started > finished or phase not in {"started", "complete", "incomplete"}:
+            continue
+        if not re.fullmatch(r"[a-f0-9-]{36}", run_id):
+            continue
+        from_day = parse_dt(entry.get("Run From"))
+        to_day = parse_dt(entry.get("Run To"))
+        day = started.astimezone(IST).date()
+        previous = parse_dt(verified.get("day"))
+        extends_coverage = (
+            not entry.get("Run From") and
+            (not entry.get("Run To") or to_day and to_day.date() >= day)
+        ) or (
+            previous and entry.get("Run Baseline") == verified.get("id") and from_day and to_day and
+            from_day.date() <= previous.date() + timedelta(days=1) and to_day.date() >= day
+        )
+        live = []
+        for row in master.values():
+            deadline = timed(row.get("Closing Date"))
+            if deadline and deadline > finished and not re.search(r"cancel|retender|withdraw", row.get("Status", ""), re.I):
+                live.append(row)
+        portal = entry.get("Portal Active Total", "")
+        scanned = entry.get("Run Scanned", "")
+        portal = int(portal) if portal.isdigit() else None
+        scanned = int(scanned) if scanned.isdigit() else None
+        covered = sum(
+            1 for row in live if (published := parse_dt(row.get("Published Date")))
+            and (not from_day or published >= from_day)
+            and (not to_day or published.astimezone(IST).date() <= to_day.date())
+        )
+        matches = portal is not None and portal == len(live) and scanned == covered
+        state = phase
+        if phase == "complete":
+            state = "verified" if matches and extends_coverage else "mismatch"
+        record = {
+            "id": run_id, "day": day.isoformat(), "started_at": started.isoformat(),
+            "recorded_at": finished.isoformat(), "from": entry.get("Run From", ""),
+            "to": entry.get("Run To", ""), "publish_min": entry.get("Run Published Min", ""),
+            "publish_max": entry.get("Run Published Max", ""), "portal": portal,
+            "scanned": scanned, "dashboard": len(live), "dashboard_in_range": covered, "state": state,
+        }
+        if not latest or (started, finished) >= (parse_dt(latest["started_at"]), parse_dt(latest["recorded_at"])):
+            latest = record
+        if state == "verified" and (not verified or started >= parse_dt(verified["started_at"])):
+            verified = record
+    return latest, verified
 
 
 def merge(data, root):
@@ -237,7 +294,9 @@ def merge(data, root):
     audit={"cancelled":list(archive.values()),"checked":dates,"revisions":revisions,"updated_at":now,"calendar_dates_checked":len(calendar),"calendar_differences":calendar_differences,"active_ids":len(listing),"corrigendum_rows":len(corri),"closing_by_date_rows":len(closing),"cancelled_rows":len(cancelled),"retender_rows":len(retender),
            "organisation_portal_total":sum(totals.values()),"verified":verified,
            "differences":{org:{"portal":totals.get(org),"copied":copied[org]} for org in totals.keys()|copied.keys() if totals.get(org)!=copied[org]}}
-    audit.update(active_portal_observation=portal_active, organisation_observations=org_observations,
+    latest_active, verified_active = active_run_status(checks, master, prior)
+    audit.update(latest_active_run=latest_active, verified_active_run=verified_active,
+                 active_portal_observation=portal_active, organisation_observations=org_observations,
                  applied_uploads=prior.get("applied_uploads", {}))
     audit_file.write_text(json.dumps(audit,ensure_ascii=False))
     paths=[path.name,"data/collector_import.json"]
