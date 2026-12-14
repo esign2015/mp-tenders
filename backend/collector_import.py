@@ -228,8 +228,27 @@ def merge(data, root):
                 if incoming.get(field) and not row.get(field):
                     row[field] = incoming[field]
             continue
+        # Merge field-by-field. A lightweight list scan must never downgrade a
+        # previously detailed record, even if it contains a non-empty placeholder.
+        detail_source = incoming.get("Detail Read") == "Yes"
+        protected_detail_fields = {
+            "EMD Fee", "Tender Fee", "Processing Fee", "PAC Amount",
+            "Pincode", "Location", "BOQ File Name", "BOQ ZIP Name",
+            "BOQ File Name Source", "All Detail Fields", "Detail Sections",
+            "Tender Documents", "Cover Information", "Online Bankers",
+            "Work Description", "Payment Mode", "Tender Fee Exemption",
+            "EMD Exemption", "Tender Inviting Authority Address",
+        }
+        placeholders = {"", "-", "--", "na", "n/a", "not available",
+                        "not found", "null", "undefined", "pending"}
         for field in FIELDS-{"Portal Serial","Organisation Chain","Collected At","Detail Read","Source","Last Serial","Tender Count","Organisation Name"}:
-            if incoming.get(field):row[field]=incoming[field]
+            value = str(incoming.get(field, "")).strip()
+            if value.casefold() in placeholders:
+                continue
+            previous = str(row.get(field, "")).strip()
+            if field in protected_detail_fields and previous.casefold() not in placeholders and not detail_source:
+                continue
+            row[field] = value
         if id(incoming) in active_objects and row.get("Status","").lower() != "cancelled" and parse_dt(row.get("Closing Date")):
             row["Status"]="Open"
             if incoming.get("Source") == "MP Active Tender List":
