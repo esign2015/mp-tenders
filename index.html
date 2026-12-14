@@ -2731,6 +2731,24 @@ function getTimeLeftClass(value){
   return "time-left-normal";
 }
 
+function districtFromOrganisationChain(row){
+  const matches = new Set();
+  for(const key of ["Organisation Chain","Organisation","Department","Division","Sub Division"]){
+    for(const item of clean(row[key]).split(/\|+/)){
+      const label = item.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+      const explicit = label.match(/^district(?: [a-z]+){0,5} office (.+)$/);
+      if(!explicit) continue;
+      for(const district of MP_DISTRICT_MASTER){
+        if([district.name,...(district.aliases || [])].some(name =>
+          String(name).toLowerCase().replace(/[^a-z0-9]+/g," ").trim() === explicit[1])){
+          matches.add(district.name);
+        }
+      }
+    }
+  }
+  return matches.size === 1 ? [...matches][0] : "";
+}
+
 function getDistrictInfo(row){
   if(districtInfoCache.has(row)) return districtInfoCache.get(row);
 
@@ -2747,7 +2765,8 @@ function getDistrictInfo(row){
     });
   }
   if(!candidates.length){
-    const result={name:savedDistrict || "—",detail:savedDistrict ? "Saved tender district" : "PIN not mapped",mentioned:[]};
+    const chainDistrict = savedDistrict ? "" : districtFromOrganisationChain(row);
+    const result={name:savedDistrict || chainDistrict || "—",detail:savedDistrict ? "Saved tender district" : chainDistrict ? "District office in organisation chain" : "PIN not mapped",mentioned:[]};
     districtInfoCache.set(row,result); return result;
   }
   const maxPrefix = Math.max(...candidates.map(x => x.prefix.length));
