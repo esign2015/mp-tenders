@@ -1112,7 +1112,7 @@ def collector_download_excel():
         history.append(["Field", "Value"])
         history.freeze_panes = "B2"
         for key in ("Run ID", "Run Started At", "Run From", "Run To", "Run Phase",
-                    "Run Published Min", "Run Published Max", "Portal Active Total", "Run Scanned", "Local Scan Issue"):
+                    "Run Published Min", "Run Published Max", "Portal Active Total", "Run Scanned", "Run Rows Read", "Run Duplicate Rows", "Local Scan Issue"):
             value = run.get(key)
             if isinstance(value, str):
                 history.append([key, ILLEGAL_CHARACTERS_RE.sub("", value)[:200]])
@@ -1122,8 +1122,14 @@ def collector_download_excel():
         if isinstance(portal, str) and portal.isdecimal() and isinstance(captured, str) and captured.isdecimal():
             summary.append(["Portal Active Total", int(portal)])
             summary.append(["Captured in latest run", int(captured)])
+            raw_rows = run.get("Run Rows Read")
+            if isinstance(raw_rows, str) and raw_rows.isdecimal() and int(raw_rows) >= int(captured):
+                summary.append(["Portal rows read", int(raw_rows)])
+                summary.append(["Repeated Tender ID rows", int(raw_rows) - int(captured)])
+            else:
+                raw_rows = captured
             if not run.get("Run From"):
-                summary.append(["Full-scan count difference", int(portal) - int(captured)])
+                summary.append(["Unread portal rows", int(portal) - int(raw_rows)])
         history.column_dimensions["A"].width = 27
         history.column_dimensions["B"].width = 45
     summary.append(["Note", "Corrigendum can overlap status sheets; Active is based on Closing Date/Time."])
@@ -1132,6 +1138,18 @@ def collector_download_excel():
     for cell in summary[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="17365D")
+
+    repeats = local.get("duplicates")
+    if isinstance(repeats, list) and repeats:
+        duplicates_sheet = workbook.create_sheet("Duplicate Tender IDs")
+        duplicates_sheet.append(["Tender ID", "First portal serial", "Repeated portal serial"])
+        for item in repeats[:15000]:
+            if (isinstance(item, dict)
+                    and re.fullmatch(r"20\d{2}_[A-Za-z0-9]+_\d+_\d+", str(item.get("id", "")))
+                    and all(str(item.get(key, "")).isdigit() and len(str(item[key])) <= 8 for key in ("first", "again"))):
+                duplicates_sheet.append([item["id"], int(item["first"]), int(item["again"])])
+        duplicates_sheet.freeze_panes = "B2"
+        duplicates_sheet.auto_filter.ref = duplicates_sheet.dimensions
 
     buffer = BytesIO()
     workbook.save(buffer)
