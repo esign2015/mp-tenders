@@ -79,6 +79,8 @@ def queue_import(data, token, repo, branch):
         "branch":branch, "content":base64.b64encode(raw).decode()})
     if r.status_code in (409,422):
         r = requests.get(url, headers=headers, params={"ref":branch}, timeout=20)
+    if r.status_code == 403:
+        raise PermissionError("GitHub upload 403: GITHUB_ACTIONS_TOKEN requires Contents read/write permission for tender-data.")
     r.raise_for_status()
     return digest
 
