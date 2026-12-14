@@ -3582,6 +3582,13 @@ function cardOrganisationUnit(row){
     value && !/^(?:-|—|n\/?a|not applicable)$/i.test(value) && value.toLowerCase()!==organisation
   ) || "";
 }
+function displayWorkLocation(row){
+  const location=clean(displayTenderValue(row,"Location"));
+  if(location && !/^(?:-|—|n\/?a|not applicable)$/i.test(location)) return location;
+  const unit=cardOrganisationUnit(row);
+  const municipality=unit.match(/(?:^|[-–]\s*)(?:Nagar (?:Parishad|Palika(?: Parishad)?|Nigam)|Municipal (?:Corporation|Council)|Municipality)\s+(.+?)(?:\s+[-–]\s+[A-Z]{2,})?$/i);
+  return municipality ? clean(municipality[1]) : districtFromOrganisationChain(row);
+}
 async function translateVisibleTenderRows(){
   if(currentLanguage!=="hi") return;
   const token=++translationRunToken;
@@ -3756,7 +3763,7 @@ function renderCardWindow(){
     const district=escapeHtml(getDistrictInfo(row).name||"—");
     const organisationUnit=cardOrganisationUnit(row);
     const category=escapeHtml(displayTenderValue(row,"Product Category"))||"—";
-    const location=escapeHtml(displayTenderValue(row,"Location"))||district;
+    const location=escapeHtml(displayWorkLocation(row))||"—";
     const corr=escapeHtml(displayTenderValue(row,"Corrigendum"))||"—";
     blocks.push(`
       <article class="tender-card ${cardClosingClass(row)}" data-closing-time="${parseDate(row["Closing Date"])?.getTime()||0}">
@@ -3866,7 +3873,7 @@ function renderVirtualWindow(){
   <span class="org-short">${escapeHtml((clean(row["Tender ID"]).split("_")[1] || clean(row["Organisation"]).split(/\s+/)[0] || "—").toUpperCase()) || "—"}</span>
 </td>
         <td>${escapeHtml(row["Published Date"]) || "—"}</td>
-        <td>${escapeHtml(displayTenderValue(row,"Location")) || "—"}</td>
+        <td>${escapeHtml(displayWorkLocation(row)) || "—"}</td>
         ${["Product Category","Contract Type","Bid Validity","Work Description","Corrigendum","Department","Division","Sub Division"].map(key=>{
           const value=escapeHtml(displayTenderValue(row,key)) || "—";
           return `<td${key === "Work Description" ? ' class="work-description-cell"' : ''} title="${value}"><span class="table-detail-text">${value}</span></td>`;
