@@ -965,6 +965,7 @@ def collector_json_import():
         return jsonify(ok=False, message="Expected JSON sheet object."), 400
     wb = Workbook()
     wb.remove(wb.active)
+    stage = "validate"
     try:
         for name in SHEETS + ("Closing By Date","Closing Calendar","Cancelled","Retender"):
             ws = wb.create_sheet(name)
@@ -981,12 +982,18 @@ def collector_json_import():
         wb.save(buffer)
         validated = parse_workbook(buffer.getvalue())
         repo = os.getenv("GITHUB_REPO_OWNER","esign2015") + "/" + os.getenv("GITHUB_REPO_NAME","mp-tenders")
+        stage = "upload"
         digest = queue_import(validated, os.environ["GITHUB_ACTIONS_TOKEN"], repo, DATA_BRANCH)
+        stage = "dispatch"
         github_dispatch("collector-import.yml", {"digest": digest})
         return jsonify(ok=True, message="Collector import queued; dashboard updates after validation.", digest=digest)
     except ValueError as exc:
         return jsonify(ok=False, message=str(exc)), 400
-    except Exception:
+    except Exception as exc:
+        response = getattr(exc, "response", None)
+        upstream_status = getattr(response, "status_code", None) or getattr(exc, "code", None)
+        app.logger.warning("Collector import failed stage=%s error=%s upstream_status=%s",
+                           stage, type(exc).__name__, upstream_status)
         return jsonify(ok=False, message="Import failed; check token and GitHub workflow configuration."), 502
     finally:
         wb.close()
