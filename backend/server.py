@@ -916,14 +916,32 @@ def collector_download_excel():
     if not collector_excel_allowed(record):
         raise AccountError("Admin ने Excel डाउनलोड की अनुमति बंद की है।", 403, "collector_excel_denied")
 
+    # Prefer the published data branch; fall back to the runtime CSV if GitHub
+    # raw is temporarily unavailable. Never claim the fallback is current.
     url = "https://raw.githubusercontent.com/esign2015/mp-tenders/tender-data/all_tenders_org_detailed.csv"
+    headers = []
+    data_rows = []
+    source_label = "tender-data"
     try:
-        source = requests.get(url, timeout=(5, 20))
+        source = requests.get(url, timeout=(5, 30), headers={"Cache-Control":"no-cache"})
         source.raise_for_status()
-        reader = csv.reader(StringIO(source.content.decode("utf-8-sig"), newline=""))
-        headers = next(reader)
-    except (requests.RequestException, UnicodeError, StopIteration, csv.Error):
-        return jsonify(ok=False, message="Dashboard डेटा अभी डाउनलोड के लिए उपलब्ध नहीं है।"), 503
+        parsed = csv.reader(StringIO(source.content.decode("utf-8-sig"), newline=""))
+        headers = next(parsed)
+        data_rows = list(parsed)
+        if not headers or "Tender ID" not in headers:
+            raise ValueError("Missing Tender ID column")
+    except (requests.RequestException, UnicodeError, StopIteration, csv.Error, ValueError) as exc:
+        app.logger.warning("Collector Excel remote CSV unavailable: %s", type(exc).__name__)
+        try:
+            with CSV_FILE.open(encoding="utf-8-sig", newline="") as local:
+                parsed = csv.reader(local)
+                headers = next(parsed)
+                data_rows = list(parsed)
+            if "Tender ID" not in headers:
+                raise ValueError("Missing Tender ID column")
+            source_label = "runtime-fallback"
+        except (OSError, UnicodeError, StopIteration, csv.Error, ValueError):
+            return jsonify(ok=False, message="Dashboard CSV उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें।"), 503
 
     workbook = Workbook(write_only=True)
     destination = workbook.create_sheet("MP Tenders")
@@ -934,7 +952,7 @@ def collector_download_excel():
         return cell
 
     destination.append([excel_text(value) for value in headers])
-    for row in reader:
+    for row in data_rows:
         destination.append([excel_text(value) for value in row])
 
     buffer = BytesIO()
@@ -943,6 +961,7 @@ def collector_download_excel():
     response = send_file(buffer, as_attachment=True, download_name="MP_Tenders.xlsx",
                          mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Collector-Data-Source"] = source_label
     return response
 
 
