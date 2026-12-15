@@ -1214,6 +1214,16 @@ td.title-cell{
 .tender-card-extra{margin-top:6px;font-size:11px;color:#475569;display:flex;justify-content:space-between;gap:8px}
 .tender-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
 .tender-card-actions a{display:flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #cbd5e1;border-radius:7px;padding:7px 8px;font-size:11px;font-weight:800;color:#173d70;background:#fff}
+.tender-card-actions .tender-details-link{grid-column:1/-1}
+.tender-detail-page{width:min(1040px,calc(100% - 28px));margin:22px auto 96px;color:#172b49}
+.tender-detail-page h1{font-size:clamp(1.25rem,2.7vw,2rem);margin:.5rem 0 1rem;overflow-wrap:anywhere}
+.tender-detail-page section{background:#fff;border:1px solid #d5dfed;border-radius:10px;margin:14px 0;padding:16px}
+.tender-detail-page h2{font-size:1rem;margin:0 0 10px;color:#173d70}
+.tender-detail-page dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin:0}
+.tender-detail-page dt,.tender-detail-page dd{margin:0;padding:8px;border-top:1px solid #e3eaf3;overflow-wrap:anywhere}
+.tender-detail-page dt{font-weight:650;background:#f6f8fc}
+.tender-detail-page ul{padding-left:20px}
+.tender-detail-page li{margin:.5rem 0;overflow-wrap:anywhere}
 .tender-card-actions a.share{color:#087443;border-color:#86efac;background:#f0fdf4}
 .sar-ad-card{position:relative;min-width:0;min-height:280px;border:2px solid #d4a514;border-radius:14px;background:linear-gradient(120deg,#173d70,#245b8f);color:#fff;padding:0;box-sizing:border-box}
 .sar-ad-inner{position:absolute;inset:0;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
@@ -2244,7 +2254,11 @@ body.telegram-locked .site-footer{visibility:hidden}
 </div>
 
 
-<main class="main-area">
+<section class="tender-detail-page" id="tenderDetailPage" aria-label="Tender Details" hidden>
+  <a href="/">← Tender Dashboard</a>
+  <div id="tenderDetailContent" aria-live="polite"></div>
+</section>
+<main class="main-area" id="tenderDashboardMain">
 
   <section class="search-panel">
 
@@ -3323,6 +3337,92 @@ window.prefetchDashboardData = () => {
     tenderStartupRequests={started:Date.now(),result:requestDashboardData()};
   }
 };
+const tenderDetailIdPattern = /^20\d{2}_[A-Z0-9]+_\d+_\d+$/i;
+
+function tenderDetailsLink(id){
+  const value=clean(id);
+  if(!tenderDetailIdPattern.test(value)) return "";
+  const label=currentLanguage==="hi" ? "पूरा विवरण" : "More Details";
+  return `<a class="tender-details-link" href="/${encodeURIComponent(value)}">${label}</a>`;
+}
+
+function detailRoute(){
+  const path=location.pathname.replace(/^\/|\/$/g,"");
+  const query=new URLSearchParams(location.search).get("tender");
+  const id=query || path;
+  return tenderDetailIdPattern.test(id) ? id.toUpperCase() : "";
+}
+
+function renderTenderDetails(state){
+  const id=detailRoute();
+  if(!id) return;
+  $("tenderDashboardMain").hidden=true;
+  $("tenderDetailPage").hidden=false;
+  const target=$("tenderDetailContent");
+  document.title=id+" · MP Tender Live Dashboard";
+  const row=allTenders.find(record=>clean(record["Tender ID"]).toUpperCase()===id);
+  if(!row){
+    const message={loading:"Loading tender details…",error:"Tender data could not be loaded. Refresh this page to retry."};
+    target.innerHTML=`<h1>${id}</h1><p>${message[state]||"This Tender ID is unavailable in the currently published dashboard data."}</p>`;
+    return;
+  }
+
+  const groups=[
+    ["Basic Details",["Tender ID","Reference Number","Organisation Chain","Organisation","Department","Division","Sub Division","Tender Type","Tender Category","Form of Contract","Form of contract","No. of Covers","Payment Mode","Status"]],
+    ["Tender Fee and EMD",["PAC Amount","Tender Fee","Processing Fee","Total Fee","EMD Fee","Tender Fee Exemption","EMD Exemption","EMD Fee Type","EMD Percentage","Fee Payable To","Fee Payable At"]],
+    ["Work Item Details",["Work Description","Product Category","Sub Category","Contract Type","Location","District","Pincode","Bid Validity","Period of Work","Period Of Work(Days)","Pre Qualification Details"]],
+    ["Critical Dates",["Published Date","Closing Date","Opening Date","Bid Submission Start Date","Bid Submission End Date","Bid Opening Date","Document Download Start Date","Document Download End Date"]],
+    ["Tender Inviting Authority",["Tender Inviting Authority","Tender Inviting Authority Address"]],
+    ["Corrigendum and Status",["Corrigendum","Corrigendum Type","Corrigendum Published Date","Cancellation Date","Status First Observed","Status Date Verified"]],
+    ["Tender Documents",["BOQ File Name","BOQ ZIP Name","BOQ File Name Source"]],
+  ];
+  const moneyFields=new Set(["PAC Amount","Tender Fee","Processing Fee","Total Fee","EMD Fee"]);
+  const displayed=new Set(["Title"]);
+  const fields=(entries)=>entries.filter(([label,value])=>label&&typeof value!=="object"&&clean(value))
+    .map(([label,value])=>`<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("");
+  const section=(heading,body)=>body ? `<section><h2>${escapeHtml(heading)}</h2>${body}</section>` : "";
+  const definitionList=entries=>{
+    const body=fields(entries);
+    return body ? `<dl>${body}</dl>` : "";
+  };
+  const parse=value=>{
+    if(typeof value!=="string") return value;
+    try{return JSON.parse(value);}catch{return null;}
+  };
+  const entries=value=>value&&typeof value==="object"&&!Array.isArray(value) ? Object.entries(value) : [];
+  const sections=groups.map(([heading,keys])=>section(heading,definitionList(keys.map(key=>{
+    displayed.add(key);
+    const value=row[key];
+    return [key,moneyFields.has(key)&&/^\d+(?:\.\d+)?$/.test(clean(value).replace(/[₹,\s]/g,"")) ? formatMoney(value) :
+      moneyFields.has(key)&&/^[.]/.test(clean(value)) ? "" : value];
+  }))));
+  const rawSections=entries(parse(row["Detail Sections"]));
+  const shownRawLabels=new Set();
+  for(const [heading,values] of rawSections){
+    const rows=entries(values);
+    rows.forEach(([label])=>shownRawLabels.add(label));
+    sections.push(section(heading,definitionList(rows)));
+  }
+  sections.push(section("Additional Portal Fields",definitionList(entries(parse(row["All Detail Fields"]))
+    .filter(([label])=>!shownRawLabels.has(label)))));
+  for(const key of ["Tender Documents","Cover Information","Online Bankers"]){
+    displayed.add(key);
+    const value=row[key];
+    const items=parse(value);
+    const body=Array.isArray(items)
+      ? items.map(item=>definitionList(entries(item)) || (typeof item==="string" ? `<p>${escapeHtml(item)}</p>` : "")).join("")
+      : (clean(value) ? `<p>${escapeHtml(value)}</p>` : "");
+    sections.push(section(key,body));
+  }
+  const metadata=/^(?:_|S\.?No\.?$|Portal Serial$|List Mode$|All Detail Fields$|Detail Sections$|Source$|URL$|.* Link$|Search Route$|Search Result Title$|Detail (?:Read|Extracted|Checked At)$|Collector Updated At$|Collected At$|Tested At$|.*Observed At$|.*Refreshed (?:At|Through)$|.*Checked$|RSP Capture$)/i;
+  sections.push(section("Other Captured Details",definitionList(Object.entries(row)
+    .filter(([key])=>!displayed.has(key)&&!metadata.test(key)))));
+  const checkedAt=new Date(row["Detail Checked At"]||row["Tested At"]||"");
+  const checked=Number.isFinite(checkedAt.getTime()) ? checkedAt.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST" : "";
+  const status=clean(row["Detail Extracted"]).toUpperCase()==="YES" ? "" : "<p>Some portal detail fields are still pending.</p>";
+  target.innerHTML=`<h1>${escapeHtml(row.Title)||id}</h1>${checked?`<p>Details checked ${escapeHtml(checked)}</p>`:""}${status}${sections.join("")}`;
+}
+
 async function loadData(){
   if(dataLoadBusy) return;
   dataLoadBusy = true;
@@ -3421,12 +3521,14 @@ async function loadData(){
 
     buildOrganisationOptions();
     applyFilters();
+    renderTenderDetails();
     applyDataTimes(metadataResult.status==="fulfilled"?metadataResult.value:null,allTenders);
 
     startDashboardRefreshSchedule();
 
   }catch(error){
     console.error("Dashboard data load failed:", error);
+    renderTenderDetails("error");
 
     /*
        Never throw away a previously loaded dataset because a reload
@@ -3785,6 +3887,7 @@ function renderCardWindow(){
         <div class="tender-card-extra"><span>PIN: ${escapeHtml(row["Pincode"])||"—"}</span><span>Corrigendum: ${corr}</span></div>
         <div class="tender-card-close"><span>SUBMISSION END</span><span>${escapeHtml(formatClosingDateTime(row["Closing Date"]))}</span></div>
         <div class="tender-card-actions">
+          ${tenderDetailsLink(row["Tender ID"])}
           <a class="share" href="${escapeHtml(whatsappShareUrl(row))}" target="_blank" rel="noopener noreferrer">💬 Share on WhatsApp</a>
           <button class="affidavit-btn" type="button" data-affidavit-id="${escapeHtml(row["Tender ID"])}">📄 Affidavit</button>
           ${window.bidderTools?.buttons(row["Tender ID"])||""}
@@ -3856,7 +3959,7 @@ function renderVirtualWindow(){
         <td>${tableSortKey === "S.No." ? row._sortSerial : virtualStart + index + 1}</td>
         <td class="district-cell">${formatDistrictCell(row)}</td>
         <td>${escapeHtml(row["Pincode"]) || "—"}</td>
-        <td>${tenderId || "—"}<br><button class="affidavit-btn" type="button" data-affidavit-id="${tenderId}">📄 Affidavit</button>${window.bidderTools?.buttons(row["Tender ID"])||""}</td>
+        <td>${tenderId || "—"}<br>${tenderDetailsLink(row["Tender ID"])}<br><button class="affidavit-btn" type="button" data-affidavit-id="${tenderId}">📄 Affidavit</button>${window.bidderTools?.buttons(row["Tender ID"])||""}</td>
         <td class="title-cell">${titleHtml || "—"}</td>
         <td>${escapeHtml(displayTenderValue(row,"Reference Number")) || "—"}</td>
         <td class="date-closing ${closingClass}">
@@ -5636,6 +5739,11 @@ setupCardTitleSizing();
 updateVirtualPager();
 // Load tenders only after the mobile/password session has been confirmed.
 enforceAccountAccess().then(async () => {
+  const detailId=detailRoute();
+  if(detailId){
+    if(new URLSearchParams(location.search).has("tender")) history.replaceState(null,"","/"+encodeURIComponent(detailId));
+    renderTenderDetails("loading");
+  }
   const backgroundDataLoad = loadData();
   await loadDistrictMaster();
   if(Array.isArray(allTenders) && allTenders.length) applyFilters(false);

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Page not found · MP Tender Live Dashboard</title>
+<script>
+const match = location.pathname.match(/^\/(20\d{2}_[A-Z0-9]+_\d+_\d+)\/?$/i);
+if (match) location.replace("/?tender=" + encodeURIComponent(match[1].toUpperCase()));
+</script>
+<h1>Page not found</h1>
+<a href="/">Return to MP Tender Live Dashboard</a>
+</html>
