@@ -1215,6 +1215,9 @@ td.title-cell{
 .tender-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
 .tender-card-actions a{display:flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #cbd5e1;border-radius:7px;padding:7px 8px;font-size:11px;font-weight:800;color:#173d70;background:#fff}
 .tender-card-actions .tender-details-link{grid-column:1/-1}
+.tender-details-link{animation:tender-details-blink 1s ease-in-out 3}
+@keyframes tender-details-blink{50%{background:#dbeafe;box-shadow:0 0 0 2px #3b82f6}}
+@media(prefers-reduced-motion:reduce){.tender-details-link{animation:none}}
 .tender-detail-page{width:min(1040px,calc(100% - 28px));margin:22px auto 96px;color:#172b49}
 .tender-detail-page h1{font-size:clamp(1.25rem,2.7vw,2rem);margin:.5rem 0 1rem;overflow-wrap:anywhere}
 .tender-detail-page section{background:#fff;border:1px solid #d5dfed;border-radius:10px;margin:14px 0;padding:16px}
@@ -2255,7 +2258,7 @@ body.telegram-locked .site-footer{visibility:hidden}
 
 
 <section class="tender-detail-page" id="tenderDetailPage" aria-label="Tender Details" hidden>
-  <a href="/">← Tender Dashboard</a>
+  <a href="/" id="tenderDetailBack">← Tender Dashboard</a>
   <div id="tenderDetailContent" aria-live="polite"></div>
 </section>
 <main class="main-area" id="tenderDashboardMain">
@@ -3353,9 +3356,17 @@ function detailRoute(){
   return tenderDetailIdPattern.test(id) ? id.toUpperCase() : "";
 }
 
-function renderTenderDetails(state){
+const tenderDashboardTitle=document.title;
+let tenderRecordLoadState="loading";
+
+function renderTenderDetails(state=tenderRecordLoadState){
   const id=detailRoute();
-  if(!id) return;
+  if(!id){
+    $("tenderDashboardMain").hidden=false;
+    $("tenderDetailPage").hidden=true;
+    document.title=tenderDashboardTitle;
+    return;
+  }
   $("tenderDashboardMain").hidden=true;
   $("tenderDetailPage").hidden=false;
   const target=$("tenderDetailContent");
@@ -3421,6 +3432,38 @@ function renderTenderDetails(state){
   const checked=Number.isFinite(checkedAt.getTime()) ? checkedAt.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST" : "";
   const status=clean(row["Detail Extracted"]).toUpperCase()==="YES" ? "" : "<p>Some portal detail fields are still pending.</p>";
   target.innerHTML=`<h1>${escapeHtml(row.Title)||id}</h1>${checked?`<p>Details checked ${escapeHtml(checked)}</p>`:""}${status}${sections.join("")}`;
+}
+
+function bindTenderDetailNavigation(){
+  let dashboardScroll=window.scrollY;
+
+  function renderRoute(){
+    const showingDetail=Boolean(detailRoute());
+    renderTenderDetails();
+    window.scrollTo(0,showingDetail?0:dashboardScroll);
+  }
+
+  document.addEventListener("click",event=>{
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const link=event.target.closest?.("a.tender-details-link, #tenderDetailBack");
+    if(!link)return;
+    if(link.id==="tenderDetailBack"){
+      event.preventDefault();
+      if(history.state?.fromTenderDashboard){
+        history.back();
+      }else{
+        history.replaceState(null,"","/");
+        renderRoute();
+      }
+      return;
+    }
+    event.preventDefault();
+    dashboardScroll=window.scrollY;
+    history.pushState({fromTenderDashboard:true},"",link.href);
+    renderRoute();
+  });
+
+  window.addEventListener("popstate",renderRoute);
 }
 
 async function loadData(){
@@ -3524,6 +3567,7 @@ async function loadData(){
 
     buildOrganisationOptions();
     applyFilters();
+    tenderRecordLoadState="ready";
     renderTenderDetails();
     applyDataTimes(null,allTenders);
     const renderedRows=allTenders;
@@ -3540,7 +3584,8 @@ async function loadData(){
 
   }catch(error){
     console.error("Dashboard data load failed:", error);
-    renderTenderDetails("error");
+    tenderRecordLoadState="error";
+    renderTenderDetails();
 
     /*
        Never throw away a previously loaded dataset because a reload
@@ -5751,6 +5796,7 @@ setupCardTitleSizing();
 updateVirtualPager();
 // Load tenders only after the mobile/password session has been confirmed.
 enforceAccountAccess().then(async () => {
+  bindTenderDetailNavigation();
   const detailId=detailRoute();
   if(detailId){
     if(new URLSearchParams(location.search).has("tender")) history.replaceState(null,"","/"+encodeURIComponent(detailId));
