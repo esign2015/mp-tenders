@@ -231,7 +231,7 @@ def merge(data, root):
         checked=[parse_dt(row.get(f)) for f in ("Collector Updated At","Tested At")]
         if any(t and t>parse_dt(when) for t in checked):
             continue
-        if incoming.get("Source") == "MP Bidder Search":
+        if incoming.get("Source") == "MP Bidder Search" and incoming.get("Detail Read") != "Yes":
             for field in ("Title", "Reference Number"):
                 if incoming.get(field) and not row.get(field):
                     row[field] = incoming[field]
@@ -248,7 +248,7 @@ def merge(data, root):
             "EMD Exemption", "Tender Inviting Authority Address",
         }
         placeholders = {"", "-", "--", "na", "n/a", "not available",
-                        "not found", "null", "undefined", "pending"}
+                        "not found", "null", "undefined", "pending", "checking...", "not yet available", "—", "–"}
         for field in FIELDS-{"Portal Serial","Organisation Chain","Collected At","Detail Read","Source","Last Serial","Tender Count","Organisation Name"}:
             value = str(incoming.get(field, "")).strip()
             if value.casefold() in placeholders:
@@ -270,7 +270,7 @@ def merge(data, root):
         row["Collector Updated At"]=when
         detail_at=incoming.get("Detail Checked At") or when
         if incoming.get("Detail Read")=="Yes" and parse_dt(detail_at) and (not event or event<=parse_dt(detail_at)):
-            row.update({"Tested At":detail_at,"Search Route":"Active Tenders -> View","Detail Extracted":"YES"})
+            row.update({"Tested At":detail_at,"Search Route":incoming.get("Source") or "Active Tenders -> View","Detail Extracted":"YES"})
             if detail_complete(row):dates[tid]=detail_at
             else:row["Detail Extracted"]="PENDING"
         if incoming.get("Corrigendum") or incoming.get("Corrigendum Published Date"):
