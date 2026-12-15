@@ -3550,7 +3550,8 @@ function renderTenderDetails(state=tenderRecordLoadState){
   const displayed=new Set(["Title"]);
   // Public tender view: never render collector/monitoring metadata.
   const internalField=label=>/^(?:_|raw\b|portal (?:tender count|serial)|copied\b|count status|organisation name$|collector\b|collection\b|extraction\b|sync\b|upload\b|checkpoint\b|run (?:id|status|date|time)|list mode$|source$|search route$|search result title$|rsp capture$|detail (?:read|extracted|checked at)$|collected at$|tested at$|.*observed at$|.*refreshed (?:at|through)$)/i.test(String(label).trim());
-  const fields=(entries)=>entries.filter(([label,value])=>label&&!internalField(label)&&typeof value!=="object"&&clean(value))
+  const available=value=>{const text=clean(value);return !!text&&!/^(?:checking|pending|not yet available)(?:[.\s…]*)$/i.test(text);};
+  const fields=(entries)=>entries.filter(([label,value])=>label&&!internalField(label)&&typeof value!=="object"&&available(value))
     .map(([label,value])=>`<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("");
   const section=(heading,body)=>body ? `<section><h2>${escapeHtml(heading)}</h2>${body}</section>` : "";
   const definitionList=entries=>{
