@@ -1219,6 +1219,10 @@ td.title-cell{
 @keyframes tender-details-blink{50%{background:#dbeafe;box-shadow:0 0 0 2px #3b82f6}}
 @media(prefers-reduced-motion:reduce){.tender-details-link{animation:none}}
 .tender-detail-page{width:min(1040px,calc(100% - 28px));margin:22px auto 96px;color:#172b49}
+/* Detail route is outside the dashboard scroll container. Give it its own viewport scroll. */
+#tenderDetailPage:not([hidden]){flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;width:100%;margin:0;padding:22px max(14px,calc((100% - 1040px)/2)) 96px;scrollbar-gutter:stable;overscroll-behavior-y:contain}
+#tenderDetailPage[hidden],#tenderDashboardMain[hidden]{display:none!important}
+@media(max-width:768px){#tenderDetailPage:not([hidden]){padding:14px 12px 64px}}
 .tender-detail-page h1{font-size:clamp(1.25rem,2.7vw,2rem);margin:.5rem 0 1rem;overflow-wrap:anywhere}
 .tender-detail-page section{background:#fff;border:1px solid #d5dfed;border-radius:10px;margin:14px 0;padding:16px}
 .tender-detail-page h2{font-size:1rem;margin:0 0 10px;color:#173d70}
@@ -2257,7 +2261,7 @@ body.telegram-locked .site-footer{visibility:hidden}
 </div>
 
 
-<section class="tender-detail-page" id="tenderDetailPage" aria-label="Tender Details" hidden>
+<section class="tender-detail-page" id="tenderDetailPage" aria-label="Tender Details" tabindex="0" hidden>
   <a href="/" id="tenderDetailBack">← Tender Dashboard</a>
   <div id="tenderDetailContent" aria-live="polite"></div>
 </section>
@@ -3367,8 +3371,10 @@ function renderTenderDetails(state=tenderRecordLoadState){
     document.title=tenderDashboardTitle;
     return;
   }
+  const enteringDetail=$("tenderDetailPage").hidden;
   $("tenderDashboardMain").hidden=true;
   $("tenderDetailPage").hidden=false;
+  if(enteringDetail){$("tenderDetailPage").scrollTop=0;$("tenderDetailPage").focus({preventScroll:true});}
   const target=$("tenderDetailContent");
   document.title=id+" · MP Tender Live Dashboard";
   const row=allTenders.find(record=>clean(record["Tender ID"]).toUpperCase()===id);
