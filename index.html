@@ -3543,12 +3543,14 @@ function renderTenderDetails(state=tenderRecordLoadState){
     ["Work Item Details",["Work Description","Product Category","Sub Category","Contract Type","Location","District","Pincode","Bid Validity","Period of Work","Period Of Work(Days)","Pre Qualification Details"]],
     ["Critical Dates",["Published Date","Closing Date","Opening Date","Bid Submission Start Date","Bid Submission End Date","Bid Opening Date","Document Download Start Date","Document Download End Date"]],
     ["Tender Inviting Authority",["Tender Inviting Authority","Tender Inviting Authority Address"]],
-    ["Corrigendum and Status",["Corrigendum","Corrigendum Type","Corrigendum Published Date","Cancellation Date","Status First Observed","Status Date Verified"]],
-    ["Tender Documents",["BOQ File Name","BOQ ZIP Name","BOQ File Name Source"]],
+    ["Corrigendum and Status",["Corrigendum","Corrigendum Type","Corrigendum Published Date","Cancellation Date",]],
+    ["Tender Documents",["BOQ File Name","BOQ ZIP Name"]],
   ];
   const moneyFields=new Set(["PAC Amount","Tender Fee","Processing Fee","Total Fee","EMD Fee"]);
   const displayed=new Set(["Title"]);
-  const fields=(entries)=>entries.filter(([label,value])=>label&&typeof value!=="object"&&clean(value))
+  // Public tender view: never render collector/monitoring metadata.
+  const internalField=label=>/^(?:_|raw\b|portal (?:tender count|serial)|copied\b|count status|organisation name$|collector\b|collection\b|extraction\b|sync\b|upload\b|checkpoint\b|run (?:id|status|date|time)|list mode$|source$|search route$|search result title$|rsp capture$|detail (?:read|extracted|checked at)$|collected at$|tested at$|.*observed at$|.*refreshed (?:at|through)$)/i.test(String(label).trim());
+  const fields=(entries)=>entries.filter(([label,value])=>label&&!internalField(label)&&typeof value!=="object"&&clean(value))
     .map(([label,value])=>`<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("");
   const section=(heading,body)=>body ? `<section><h2>${escapeHtml(heading)}</h2>${body}</section>` : "";
   const definitionList=entries=>{
@@ -3569,6 +3571,7 @@ function renderTenderDetails(state=tenderRecordLoadState){
   const rawSections=entries(parse(row["Detail Sections"]));
   const shownRawLabels=new Set();
   for(const [heading,values] of rawSections){
+    if(internalField(heading)||/^(?:other captured details|monitoring|metadata|diagnostics)$/i.test(heading))continue;
     const rows=entries(values);
     rows.forEach(([label])=>shownRawLabels.add(label));
     sections.push(section(heading,definitionList(rows)));
@@ -3584,9 +3587,6 @@ function renderTenderDetails(state=tenderRecordLoadState){
       : (clean(value) ? `<p>${escapeHtml(value)}</p>` : "");
     sections.push(section(key,body));
   }
-  const metadata=/^(?:_|S\.?No\.?$|Portal Serial$|List Mode$|All Detail Fields$|Detail Sections$|Source$|URL$|.* Link$|Search Route$|Search Result Title$|Detail (?:Read|Extracted|Checked At)$|Collector Updated At$|Collected At$|Tested At$|.*Observed At$|.*Refreshed (?:At|Through)$|.*Checked$|RSP Capture$)/i;
-  sections.push(section("Other Captured Details",definitionList(Object.entries(row)
-    .filter(([key])=>!displayed.has(key)&&!metadata.test(key)))));
   const checkedAt=new Date(row["Detail Checked At"]||row["Tested At"]||"");
   const checked=Number.isFinite(checkedAt.getTime()) ? checkedAt.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST" : "";
   const status=clean(row["Detail Extracted"]).toUpperCase()==="YES" ? "" : "<p>Some portal detail fields are still pending.</p>";
