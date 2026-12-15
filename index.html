@@ -3407,17 +3407,40 @@ const tenderDashboardTitle=document.title;
 function compactTenderRows(target){
   const seen=new Set(), rows=[];
   const norm=t=>String(t||"").trim().replace(/\s+/g," ").toLowerCase();
+  const cell=(content,colSpan=1)=>({content,colSpan});
+  const heading=content=>({content,colSpan:6,styles:{fillColor:[23,61,112],textColor:255,fontStyle:"bold"}});
   for(const section of target.querySelectorAll(":scope > section")){
-    const entries=[];
+    const name=section.querySelector("h2")?.textContent||"Details", entries=[];
     for(const el of section.querySelectorAll("dt,p,li")){
       const label=el.tagName==="DT"?el.textContent.trim():"";
       const value=(el.tagName==="DT"?el.nextElementSibling?.textContent:el.textContent)||"";
       const key=norm(label)+"|"+norm(value);
       if(!value.trim()||seen.has(key))continue;
-      seen.add(key);
-      entries.push(label?[label,value]:[{content:value,colSpan:2}]);
+      seen.add(key);entries.push({label,value});
     }
-    if(entries.length)rows.push([{content:section.querySelector("h2")?.textContent||"Details",colSpan:2,styles:{fillColor:[23,61,112],textColor:255,fontStyle:"bold"}}],...entries);
+    if(!entries.length)continue;
+    const out=[];
+    const take=labels=>labels.map(label=>{const i=entries.findIndex(e=>norm(e.label)===norm(label));return i<0?null:entries.splice(i,1)[0];}).filter(Boolean);
+    const pack=(items)=>{if(!items.length)return;const span=6/items.length;out.push(items.map(e=>cell(e.label?e.label+": "+e.value:e.value,span)));};
+    if(name==="Basic Details"){
+      pack(take(["Tender ID","Reference Number"]));
+      const org=take(["Organisation Chain","Organisation","Department","Division","Sub Division"]);
+      if(org.length){const chain=org.find(e=>e.label==="Organisation Chain");const parts=org.filter(e=>e.label!=="Organisation Chain").map(e=>e.value);const value=chain?chain.value:parts.join(" > ");const extra=chain?parts.filter(v=>!norm(value).includes(norm(v))):[];pack([{label:"Organisation Chain",value:[value,...extra].join(" > ")}]);}
+    }
+    if(name==="Tender Fee and EMD"){
+      pack(take(["PAC Amount"]));
+      const fees=take(["Tender Fee","Processing Fee","EMD Fee","Total Fee"]);
+      if(fees.length)pack([{label:"",value:fees.map(e=>e.label+": "+e.value).join("  |  ")}]);
+      pack(take(["Tender Fee Exemption","EMD Exemption"]));
+    }
+    if(name==="Critical Dates"){
+      const dates=take(["Published Date","Closing Date","Opening Date","Bid Submission Start Date","Bid Submission End Date","Bid Opening Date","Document Download Start Date","Document Download End Date"]);
+      const unique=[];for(const e of dates){const alias={"Bid Submission End Date":"Closing Date","Bid Opening Date":"Opening Date"}[e.label];if(alias&&unique.some(x=>x.label===alias&&norm(x.value)===norm(e.value)))continue;unique.push(e);}
+      const split=Math.ceil(unique.length/2);
+      for(const batch of [unique.slice(0,split),unique.slice(split)])if(batch.length)pack([{label:"",value:batch.map(e=>e.label+": "+e.value).join("  |  ")}]);
+    }
+    while(entries.length){const e=entries.shift();if(!e.label||e.value.length>90){pack([e]);continue;}const next=entries[0];if(next?.label&&next.value.length<=90)pack([e,entries.shift()]);else pack([e]);}
+    if(out.length)rows.push([heading(name)],...out);
   }
   return rows;
 }
@@ -3429,7 +3452,7 @@ $("tenderDetailPrint").addEventListener("click",()=>{
   for(const el of target.children)if(el.matches("h1,p"))compact.append(el.cloneNode(true));
   const table=document.createElement("table");
   const cols=document.createElement("colgroup");
-  for(const width of ["34%","66%"]){const col=document.createElement("col");col.style.width=width;cols.append(col);}
+  for(const width of Array(6).fill("16.6667%")){const col=document.createElement("col");col.style.width=width;cols.append(col);}
   table.append(cols);
   const body=document.createElement("tbody");
   for(const row of compactTenderRows(target)){
@@ -3467,9 +3490,9 @@ $("tenderDetailPdf").addEventListener("click",async()=>{
     for(const row of rows)for(let i=0;i<row.length;i++){if(typeof row[i]==="string")row[i]=safe(row[i]);else row[i].content=safe(row[i].content);}
     doc.setProperties({title:id+" - Tender Details",author:"SAR Digital Services, Kannod"});
     doc.autoTable({startY:32,margin:{top:32,bottom:19,left:12,right:12},theme:"grid",
-      body:[[{content:safe(title),colSpan:2,styles:{fontSize:13,fontStyle:"bold"} }],["Tender ID",id],...intro.map(t=>[{content:safe(t),colSpan:2}]),...rows],
+      columns:Array.from({length:6},(_,i)=>({dataKey:i})),showHead:"never",body:[[{content:safe(title),colSpan:6,styles:{fontSize:13,fontStyle:"bold"} }],...intro.map(t=>[{content:safe(t),colSpan:6}]),...rows],
       styles:{font:"helvetica",fontSize:9,cellPadding:1,overflow:"linebreak",textColor:[23,43,73]},
-      columnStyles:{0:{cellWidth:65},1:{cellWidth:121}},rowPageBreak:"avoid",
+      columnStyles:Object.fromEntries(Array.from({length:6},(_,i)=>[i,{cellWidth:31}])),rowPageBreak:"avoid",
       didDrawPage:()=>{
         if(logo){try{doc.addImage(logo,"JPEG",12,8,23,13);}catch(error){console.warn("PDF logo fallback",error);}}
         else{doc.setFont("helvetica","bold");doc.setFontSize(14);doc.setTextColor(23,61,112);doc.text("SAR",12,16);}
