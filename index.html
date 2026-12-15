@@ -2002,6 +2002,24 @@ body.telegram-locked .site-footer{visibility:hidden}
  #tenderDetailPage a{color:#234778}
 }
 </style>
+
+<style>
+#tenderCompactPrint{display:none}
+@media print{
+ html:has(body.printing-tender-detail){height:auto!important;overflow:visible!important}
+ body.printing-tender-detail:has(#tenderCompactPrint) #tenderDetailContent{display:none!important}
+ body.printing-tender-detail #tenderCompactPrint{display:block!important;font-size:9pt;line-height:1.15}
+ #tenderCompactPrint table{width:100%;table-layout:fixed;border-collapse:collapse}
+ #tenderCompactPrint td,#tenderCompactPrint th{border:0.5pt solid #cbd5e1;padding:1.2mm 1.8mm;vertical-align:top;overflow-wrap:anywhere;text-align:left}
+ #tenderCompactPrint td:first-child:not([colspan]){font-weight:600;background:#f1f5f9}
+ #tenderCompactPrint th{background:#e4edf7;color:#173d70;font-weight:bold;break-after:avoid}
+ #tenderCompactPrint tr{break-inside:avoid}
+ #tenderCompactPrint h1{font-size:13pt;margin:2mm 0}
+ #tenderCompactPrint p{margin:1mm 0;font-size:9pt}
+ body.printing-tender-detail .detail-print-brand{padding-bottom:2mm;margin-bottom:2mm}
+ body.printing-tender-detail .detail-print-footer{margin-top:3mm;padding-top:2mm}
+}
+</style>
 </head>
 
 <!-- Account access with mobile/password; Telegram alerts are independent. -->
@@ -3386,20 +3404,48 @@ function detailRoute(){
 }
 
 const tenderDashboardTitle=document.title;
-$("tenderDetailPrint").addEventListener("click",()=>window.print());
+function compactTenderRows(target){
+  const seen=new Set(), rows=[];
+  const norm=t=>String(t||"").trim().replace(/\s+/g," ").toLowerCase();
+  for(const section of target.querySelectorAll(":scope > section")){
+    const entries=[];
+    for(const el of section.querySelectorAll("dt,p,li")){
+      const label=el.tagName==="DT"?el.textContent.trim():"";
+      const value=(el.tagName==="DT"?el.nextElementSibling?.textContent:el.textContent)||"";
+      const key=norm(label)+"|"+norm(value);
+      if(!value.trim()||seen.has(key))continue;
+      seen.add(key);
+      entries.push(label?[label,value]:[{content:value,colSpan:2}]);
+    }
+    if(entries.length)rows.push([{content:section.querySelector("h2")?.textContent||"Details",colSpan:2,styles:{fillColor:[23,61,112],textColor:255,fontStyle:"bold"}}],...entries);
+  }
+  return rows;
+}
+$("tenderDetailPrint").addEventListener("click",()=>{
+  const target=$("tenderDetailContent");
+  let compact=$("tenderCompactPrint");
+  if(!compact){compact=document.createElement("div");compact.id="tenderCompactPrint";target.after(compact);}
+  compact.replaceChildren();
+  for(const el of target.children)if(el.matches("h1,p"))compact.append(el.cloneNode(true));
+  const table=document.createElement("table");
+  const cols=document.createElement("colgroup");
+  for(const width of ["34%","66%"]){const col=document.createElement("col");col.style.width=width;cols.append(col);}
+  table.append(cols);
+  const body=document.createElement("tbody");
+  for(const row of compactTenderRows(target)){
+    const tr=document.createElement("tr");
+    for(const item of row){const cell=document.createElement(typeof item==="object"&&item.styles?"th":"td");cell.textContent=typeof item==="string"?item:item.content;if(typeof item==="object")cell.colSpan=item.colSpan||1;tr.append(cell);}
+    body.append(tr);
+  }
+  table.append(body);compact.append(table);
+  window.print();
+});
 $("tenderDetailPdf").addEventListener("click",async()=>{
   const id=detailRoute(), target=$("tenderDetailContent"), button=$("tenderDetailPdf");
   if(!id||button.disabled)return;
   const title=target.querySelector("h1")?.textContent||id;
   const intro=Array.from(target.children).filter(el=>el.tagName==="P").map(el=>el.textContent);
-  const rows=[];
-  for(const section of target.querySelectorAll(":scope > section")){
-    rows.push([{content:section.querySelector("h2")?.textContent||"Details",colSpan:2,styles:{fillColor:[23,61,112],textColor:255,fontStyle:"bold"}}]);
-    for(const el of section.querySelectorAll("dt,p,li")){
-      if(el.tagName==="DT"){rows.push([el.textContent,el.nextElementSibling?.textContent||""]);}
-      else rows.push([{content:el.textContent,colSpan:2}]);
-    }
-  }
+  const rows=compactTenderRows(target);
   button.disabled=true;
   try{
     await ensureExportLibraries("pdf");
@@ -3410,7 +3456,7 @@ $("tenderDetailPdf").addEventListener("click",async()=>{
     doc.setProperties({title:id+" - Tender Details",author:"SAR Digital Services, Kannod"});
     doc.autoTable({startY:32,margin:{top:32,bottom:19,left:12,right:12},theme:"grid",
       body:[[{content:safe(title),colSpan:2,styles:{fontSize:13,fontStyle:"bold"} }],["Tender ID",id],...intro.map(t=>[{content:safe(t),colSpan:2}]),...rows],
-      styles:{font:"helvetica",fontSize:9,cellPadding:2,overflow:"linebreak",textColor:[23,43,73]},
+      styles:{font:"helvetica",fontSize:9,cellPadding:1,overflow:"linebreak",textColor:[23,43,73]},
       columnStyles:{0:{cellWidth:65},1:{cellWidth:121}},rowPageBreak:"avoid",
       didDrawPage:()=>{
         doc.addImage(logo,"PNG",12,8,23,13);
@@ -3446,6 +3492,7 @@ function renderTenderDetails(state=tenderRecordLoadState){
   const target=$("tenderDetailContent");
   document.title=id+" · MP Tender Live Dashboard";
   const row=allTenders.find(record=>clean(record["Tender ID"]).toUpperCase()===id);
+  $("tenderCompactPrint")?.remove();
   $("tenderDetailPrint").disabled=!row;
   $("tenderDetailPdf").disabled=!row;
   if(!row){
