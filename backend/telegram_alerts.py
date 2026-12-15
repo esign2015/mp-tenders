@@ -138,7 +138,7 @@ def load_report_rows(path=CSV_PATH, now=None, *, include_inactive=False):
                     continue
                 base = by_id.setdefault(tid, {})
                 for key in ("Tender ID", "Title", "Published Date", "Closing Date", "Opening Date"):
-                    if clean(row.get(key)):
+                    if clean(row.get(key)) and (not clean(base.get(key)) or not clean(base.get("Collector Updated At"))):
                         base[key] = row[key]
                 reference = valid_reference(row.get("Reference Number"))
                 if reference:
@@ -155,8 +155,7 @@ def load_report_rows(path=CSV_PATH, now=None, *, include_inactive=False):
                 for key, value in row.items():
                     if not clean(base.get(key)) and clean(value):
                         base[key] = value
-    active_ids = None if include_inactive else current_portal_ids(path.parent, now)
-    return [row for tid, row in by_id.items() if active_ids is None or tid in active_ids]
+    return list(by_id.values())
 
 def morning_inventory_rows(rows, root):
     """Use the latest official organisation list, also on extraction failure.
@@ -203,9 +202,7 @@ def current_portal_ids(root, now=None):
 
 def live_rows(rows, now=None, root=None):
     now = now or datetime.now(IST)
-    active_ids = current_portal_ids(root if root is not None else CSV_PATH.parent, now)
-    return [row for row in rows if clean(row.get("Status")).lower() != "cancelled"
-            and (active_ids is None or clean(row.get("Tender ID")) in active_ids)
+    return [row for row in rows if not re.search(r"cancel|retender|withdraw", clean(row.get("Status")), re.I)
             and (closing := parse_date(row.get("Closing Date"))) and closing > now]
 
 
@@ -500,8 +497,6 @@ def main():
     published_rows = load_report_rows(include_inactive=include_inactive)
     rows = live_rows(published_rows, now)
     footer = f"🌐 वेबसाइट: {SITE_URL}\n\n📢 टेलीग्राम चैनल: {TELEGRAM_URL}\n\n👤 व्यवस्थापक: https://t.me/rdgyan"
-    if mode in {"morning", "morning_bundle"}:
-        rows = morning_inventory_rows(rows, CSV_PATH.parent)
     if mode == "manual":
         report = clean(os.getenv("MANUAL_REPORT", "closing_today")).lower()
         view = clean(os.getenv("MANUAL_VIEW", "table")).lower()
@@ -517,6 +512,34 @@ def main():
     for report in reports:
         send_report(token, chat_id, mode, report, rows, published_rows, now, footer)
     return 0
+
+
+def report_freshness_note(root, rows, now, scraper_result):
+    # Freshness is based on actual tender observations, not import attempts.
+    cutoff = now.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=5)
+    def stamp(value):
+        try:
+            dt = datetime.fromisoformat(clean(value).replace("Z", "+00:00"))
+            return dt.replace(tzinfo=IST) if dt.tzinfo is None else dt.astimezone(IST)
+        except (ValueError, TypeError):
+            return None
+    def recent(value):
+        dt = stamp(value)
+        return dt is not None and cutoff <= dt <= now
+    audit = read_json_report(Path(root) / "data/collector_import.json")
+    snapshot = read_json_report(Path(root) / "data/live_snapshot.json")
+    verified = audit.get("verified_active_run") or {}
+    latest = audit.get("latest_active_run") or {}
+    collector_verified = (verified.get("state") == "verified" and recent(verified.get("recorded_at"))
+                          and latest.get("id") == verified.get("id") and latest.get("state") == "verified")
+    snapshot_verified = snapshot.get("verified") is True and recent(snapshot.get("snapshot_at"))
+    fresh = any(recent(row.get("Collector Updated At")) or recent(row.get("Tested At")) for row in rows)
+    print(f"Report freshness: scraper={scraper_result!r}, collector_verified={collector_verified}, snapshot_verified={snapshot_verified}, recent_rows={fresh}")
+    if collector_verified or snapshot_verified or scraper_result == "success":
+        return ""
+    if fresh:
+        return "ℹ️ नवीनतम उपलब्ध डेटा के आधार पर सूची; सभी टेंडर का मिलान अभी पूरा नहीं हुआ है।\n"
+    return "ℹ️ पिछले उपलब्ध डेटा के आधार पर सूची; नवीनतम संग्रह की पुष्टि नहीं हुई है।\n"
 
 
 def send_report(token, chat_id, mode, report, rows, published_rows, now, footer):
@@ -544,9 +567,7 @@ def send_report(token, chat_id, mode, report, rows, published_rows, now, footer)
         heading = f"📋 आज ({today.strftime('%d-%m-%Y')}) प्रकाशित हुए {len(selected)} टेंडर की सूची"
     selected = sorted(selected, key=district_pincode_sort_key)
     result = os.getenv("MORNING_EXTRACTION_RESULT", "")
-    fallback_note = ""
-    if mode != "manual" and result and result != "success":
-        fallback_note = "⚠️ नया डेटा संग्रह या जाँच पूरी नहीं हो सकी; उपलब्ध पिछले डेटा से PDF भेजी जा रही है।\n"
+    fallback_note = report_freshness_note(CSV_PATH.parent, published_rows, now, result)
     summary = {}
     try:
         with (CSV_PATH.parent / 'organisations.csv').open(encoding='utf-8-sig', newline='') as stream:
