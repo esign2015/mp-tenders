@@ -3450,7 +3450,19 @@ $("tenderDetailPdf").addEventListener("click",async()=>{
   try{
     await ensureExportLibraries("pdf");
     const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
-    const logo=$("detailPrintLogo").src;
+    let logo=null;
+    try{
+      const img=$("detailPrintLogo");
+      await img.decode();
+      const canvas=document.createElement("canvas");
+      canvas.width=400;canvas.height=220;
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="#ffffff";ctx.fillRect(0,0,400,220);
+      const scale=Math.min(400/img.naturalWidth,220/img.naturalHeight);
+      const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+      ctx.drawImage(img,(400-w)/2,(220-h)/2,w,h);
+      logo=canvas.toDataURL("image/jpeg",0.92);
+    }catch(error){console.warn("Tender PDF logo conversion failed",error);}
     const safe=t=>String(t??"").replace(/₹/g,"Rs. ").replace(/[–—]/g,"-").replace(/…/g,"...");
     for(const row of rows)for(let i=0;i<row.length;i++){if(typeof row[i]==="string")row[i]=safe(row[i]);else row[i].content=safe(row[i].content);}
     doc.setProperties({title:id+" - Tender Details",author:"SAR Digital Services, Kannod"});
@@ -3459,7 +3471,8 @@ $("tenderDetailPdf").addEventListener("click",async()=>{
       styles:{font:"helvetica",fontSize:9,cellPadding:1,overflow:"linebreak",textColor:[23,43,73]},
       columnStyles:{0:{cellWidth:65},1:{cellWidth:121}},rowPageBreak:"avoid",
       didDrawPage:()=>{
-        doc.addImage(logo,"PNG",12,8,23,13);
+        if(logo){try{doc.addImage(logo,"JPEG",12,8,23,13);}catch(error){console.warn("PDF logo fallback",error);}}
+        else{doc.setFont("helvetica","bold");doc.setFontSize(14);doc.setTextColor(23,61,112);doc.text("SAR",12,16);}
         doc.setFont("helvetica","bold");doc.setFontSize(15);doc.setTextColor(23,61,112);
         doc.text("SAR Digital Services, Kannod",39,13);
         doc.setFont("helvetica","normal");doc.setFontSize(9);
