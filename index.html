@@ -1980,7 +1980,7 @@ body.telegram-locked .site-footer{visibility:hidden}
 </style>
 <style>
 .detail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#tenderDetailPrint{padding:9px 16px;border-radius:6px;cursor:pointer}
+#tenderDetailPrint,#tenderDetailPdf{padding:9px 16px;border-radius:6px;cursor:pointer}
 .detail-print-brand,.detail-print-footer{display:none}
 @page tenderDetailSheet{size:A4 portrait;margin:12mm}
 @media print{
@@ -2286,7 +2286,7 @@ body.telegram-locked .site-footer{visibility:hidden}
 
 
 <section class="tender-detail-page" id="tenderDetailPage" aria-label="Tender Details" tabindex="0" hidden>
-  <div class="detail-toolbar"><a href="/" id="tenderDetailBack">← Tender Dashboard</a><button type="button" id="tenderDetailPrint" class="btn-blue" disabled>🖨 Print / Save PDF</button></div>
+  <div class="detail-toolbar"><a href="/" id="tenderDetailBack">← Tender Dashboard</a><button type="button" id="tenderDetailPrint" class="btn-blue" disabled>🖨 Print</button><button type="button" id="tenderDetailPdf" class="btn-blue" disabled>⬇ Download PDF</button></div>
   <div class="detail-print-brand"><img id="detailPrintLogo" alt="SAR Digital Services logo"><div><strong>SAR Digital Services, Kannod</strong><div>MP Tender Live Dashboard · Tender Details</div><a href="https://tenders.codinglms.xyz/">tenders.codinglms.xyz</a></div></div>
   <div id="tenderDetailContent" aria-live="polite"></div><div class="detail-print-footer">SAR Digital Services, Kannod · <a href="https://tenders.codinglms.xyz/">tenders.codinglms.xyz</a><br>Informational copy — verify details on the official MP Tenders portal before bidding.</div>
 </section>
@@ -3387,6 +3387,46 @@ function detailRoute(){
 
 const tenderDashboardTitle=document.title;
 $("tenderDetailPrint").addEventListener("click",()=>window.print());
+$("tenderDetailPdf").addEventListener("click",async()=>{
+  const id=detailRoute(), target=$("tenderDetailContent"), button=$("tenderDetailPdf");
+  if(!id||button.disabled)return;
+  const title=target.querySelector("h1")?.textContent||id;
+  const intro=Array.from(target.children).filter(el=>el.tagName==="P").map(el=>el.textContent);
+  const rows=[];
+  for(const section of target.querySelectorAll(":scope > section")){
+    rows.push([{content:section.querySelector("h2")?.textContent||"Details",colSpan:2,styles:{fillColor:[23,61,112],textColor:255,fontStyle:"bold"}}]);
+    for(const el of section.querySelectorAll("dt,p,li")){
+      if(el.tagName==="DT"){rows.push([el.textContent,el.nextElementSibling?.textContent||""]);}
+      else rows.push([{content:el.textContent,colSpan:2}]);
+    }
+  }
+  button.disabled=true;
+  try{
+    await ensureExportLibraries("pdf");
+    const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+    const logo=$("detailPrintLogo").src;
+    const safe=t=>String(t??"").replace(/₹/g,"Rs. ").replace(/[–—]/g,"-").replace(/…/g,"...");
+    for(const row of rows)for(let i=0;i<row.length;i++){if(typeof row[i]==="string")row[i]=safe(row[i]);else row[i].content=safe(row[i].content);}
+    doc.setProperties({title:id+" - Tender Details",author:"SAR Digital Services, Kannod"});
+    doc.autoTable({startY:32,margin:{top:32,bottom:19,left:12,right:12},theme:"grid",
+      body:[[{content:safe(title),colSpan:2,styles:{fontSize:13,fontStyle:"bold"} }],["Tender ID",id],...intro.map(t=>[{content:safe(t),colSpan:2}]),...rows],
+      styles:{font:"helvetica",fontSize:9,cellPadding:2,overflow:"linebreak",textColor:[23,43,73]},
+      columnStyles:{0:{cellWidth:65},1:{cellWidth:121}},rowPageBreak:"avoid",
+      didDrawPage:()=>{
+        doc.addImage(logo,"PNG",12,8,23,13);
+        doc.setFont("helvetica","bold");doc.setFontSize(15);doc.setTextColor(23,61,112);
+        doc.text("SAR Digital Services, Kannod",39,13);
+        doc.setFont("helvetica","normal");doc.setFontSize(9);
+        doc.text("MP Tender Live Dashboard | Tender Details",39,19);
+        doc.textWithLink("tenders.codinglms.xyz",39,24,{url:"https://tenders.codinglms.xyz/"});
+        doc.setDrawColor(23,61,112);doc.line(12,28,198,28);
+      }});
+    const n=doc.getNumberOfPages();
+    for(let p=1;p<=n;p++){doc.setPage(p);doc.setDrawColor(23,61,112);doc.line(12,280,198,280);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(23,61,112);doc.textWithLink("SAR Digital Services, Kannod | tenders.codinglms.xyz",12,284,{url:"https://tenders.codinglms.xyz/"});doc.text("Page "+p+"/"+n,198,284,{align:"right"});doc.text("Verify tender details on the official portal before bidding.",12,289);}
+    doc.save(id+"_SAR_Tender_Details.pdf");
+  }catch(error){alert("PDF download failed: "+error.message);}
+  finally{button.disabled=false;}
+});
 $("detailPrintLogo").src=document.querySelector(".brand-logo").src;
 let tenderRecordLoadState="loading";
 
@@ -3407,6 +3447,7 @@ function renderTenderDetails(state=tenderRecordLoadState){
   document.title=id+" · MP Tender Live Dashboard";
   const row=allTenders.find(record=>clean(record["Tender ID"]).toUpperCase()===id);
   $("tenderDetailPrint").disabled=!row;
+  $("tenderDetailPdf").disabled=!row;
   if(!row){
     const message={loading:"Loading tender details…",error:"Tender data could not be loaded. Refresh this page to retry."};
     target.innerHTML=`<h1>${id}</h1><p>${message[state]||"This Tender ID is unavailable in the currently published dashboard data."}</p>`;
