@@ -2117,7 +2117,7 @@ body.telegram-locked .site-footer{visibility:hidden}
 </style>
 <script src="assets/visitor_access.js?v=8"></script>
 <script src="assets/bidder_tools.js?v=1"></script>
-<script src="assets/account_access.js?v=28"></script>
+<script src="assets/account_access.js?v=29"></script>
 
 
 
@@ -3326,15 +3326,15 @@ let dataLoadBusy = false;
 
 let tenderStartupRequests;
 function requestDashboardData(){
-  return Promise.allSettled([
-    loadFromCsv(), loadOrganisationTenderCsv(), loadLiveSnapshot(),
-    loadPortalTenderCountTotal(), loadInventoryMetadata()
-  ]);
+  return {
+    result:Promise.allSettled([loadFromCsv(),loadOrganisationTenderCsv(),loadLiveSnapshot()]),
+    metadata:Promise.allSettled([loadPortalTenderCountTotal(),loadInventoryMetadata()])
+  };
 }
 window.prefetchDashboardData = () => {
   // These are the public runtime files. Rendering still requires sign-in.
   if(!tenderStartupRequests || Date.now()-tenderStartupRequests.started>30000){
-    tenderStartupRequests={started:Date.now(),result:requestDashboardData()};
+    tenderStartupRequests={started:Date.now(),...requestDashboardData()};
   }
 };
 const tenderDetailIdPattern = /^20\d{2}_[A-Z0-9]+_\d+_\d+$/i;
@@ -3454,9 +3454,13 @@ async function loadData(){
     */
     const prepared=tenderStartupRequests;
     tenderStartupRequests=null;
-    let results=await (prepared && Date.now()-prepared.started<=60000 ? prepared.result : requestDashboardData());
-    if(prepared && results[0].status==='rejected' && results[1].status==='rejected')results=await requestDashboardData();
-    const [detailedResult, portalResult, snapshotResult, portalCountResult, metadataResult]=results;
+    let request=prepared && Date.now()-prepared.started<=60000 ? prepared : requestDashboardData();
+    let results=await request.result;
+    if(request===prepared && results[0].status==='rejected' && results[1].status==='rejected'){
+      request=requestDashboardData();
+      results=await request.result;
+    }
+    const [detailedResult, portalResult, snapshotResult]=results;
 
     let data = detailedResult.status === "fulfilled"
       ? detailedResult.value
@@ -3483,7 +3487,6 @@ async function loadData(){
     portalSnapshot = liveSnapshot || (portalRows.length ? {source:"copied-list"} : null);
 
     portalTenderCountTotal =
-      (portalCountResult.status === "fulfilled" ? Number(portalCountResult.value||0) : 0) ||
       Number(liveSnapshot?.portal_tender_count||0) ||
       portalTenderCountTotal;
 
@@ -3522,7 +3525,16 @@ async function loadData(){
     buildOrganisationOptions();
     applyFilters();
     renderTenderDetails();
-    applyDataTimes(metadataResult.status==="fulfilled"?metadataResult.value:null,allTenders);
+    applyDataTimes(null,allTenders);
+    const renderedRows=allTenders;
+    request.metadata.then(([portalCountResult,metadataResult])=>{
+      if(allTenders!==renderedRows)return;
+      if(portalCountResult.status==="fulfilled" && Number(portalCountResult.value)>0){
+        portalTenderCountTotal=Number(portalCountResult.value);
+        updateCounts(allTenders);
+      }
+      if(metadataResult.status==="fulfilled")applyDataTimes(metadataResult.value,allTenders);
+    });
 
     startDashboardRefreshSchedule();
 

@@ -455,13 +455,9 @@ async function enforceAccountAccess(){
       }
       window.prefetchDashboardData?.();
       status.textContent='पुराना सत्र जाँच रहे हैं…';
-      // While Render starts, an explicit submit supersedes the old session.
-      let timer;
-      Promise.race([ready.catch(()=>null),new Promise(done=>{timer=setTimeout(done,5000)})])
-        .then(async()=>{
-          clearTimeout(timer);
-          if(!current())return;
-          const data=await accountPost('/session',{session_token:token},restore);
+      // Restore immediately while the readiness probe runs independently.
+      accountPost('/session',{session_token:token},restore)
+        .then(async data=>{
           if(!current())return;
           await accountUnlock(data);resolve(true);
         }).catch(error=>{
