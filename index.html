@@ -1978,6 +1978,30 @@ body.telegram-locked .site-footer{visibility:hidden}
 .header-search-toolbar .advanced-filter-fields select,.header-search-toolbar .advanced-filter-fields button{width:100%!important;max-width:100%}
 @media(max-width:850px){.header-search-toolbar .advanced-filters{grid-column:auto;min-width:0;width:100%}.header-search-toolbar .advanced-filter-fields{right:0}}
 </style>
+<style>
+.detail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#tenderDetailPrint{padding:9px 16px;border-radius:6px;cursor:pointer}
+.detail-print-brand,.detail-print-footer{display:none}
+@page tenderDetailSheet{size:A4 portrait;margin:12mm}
+@media print{
+ body.printing-tender-detail{display:block!important;height:auto!important;overflow:visible!important;background:white!important}
+ body.printing-tender-detail > :not(#tenderDetailPage){display:none!important}
+ body.printing-tender-detail #tenderDetailPage:not([hidden]){page:tenderDetailSheet;display:block!important;position:static!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;color:#172b49;font-size:10pt}
+ body.printing-tender-detail .detail-toolbar{display:none!important}
+ body.printing-tender-detail .detail-print-brand{display:flex;align-items:center;gap:12px;border-bottom:2px solid #234778;padding-bottom:10px;margin-bottom:12px;break-inside:avoid}
+ .detail-print-brand img{width:64px;height:auto;object-fit:contain}
+ .detail-print-brand strong{font-size:17pt;color:#234778}
+ body.printing-tender-detail .detail-print-footer{display:block;border-top:1px solid #234778;padding-top:8px;margin-top:16px;font-size:9pt;break-inside:avoid}
+ #tenderDetailPage h1{font-size:16pt;break-after:avoid}
+ #tenderDetailPage h2{break-after:avoid}
+ #tenderDetailPage section{break-inside:auto;padding:8px;margin:8px 0}
+ #tenderDetailPage dt,#tenderDetailPage dd,#tenderDetailPage li,#tenderDetailPage tr{break-inside:avoid}
+ #tenderDetailPage dl{display:block}
+ #tenderDetailPage dt{break-after:avoid;padding:4px 6px}
+ #tenderDetailPage dd{padding:4px 6px}
+ #tenderDetailPage a{color:#234778}
+}
+</style>
 </head>
 
 <!-- Account access with mobile/password; Telegram alerts are independent. -->
@@ -2262,8 +2286,9 @@ body.telegram-locked .site-footer{visibility:hidden}
 
 
 <section class="tender-detail-page" id="tenderDetailPage" aria-label="Tender Details" tabindex="0" hidden>
-  <a href="/" id="tenderDetailBack">← Tender Dashboard</a>
-  <div id="tenderDetailContent" aria-live="polite"></div>
+  <div class="detail-toolbar"><a href="/" id="tenderDetailBack">← Tender Dashboard</a><button type="button" id="tenderDetailPrint" class="btn-blue" disabled>🖨 Print / Save PDF</button></div>
+  <div class="detail-print-brand"><img id="detailPrintLogo" alt="SAR Digital Services logo"><div><strong>SAR Digital Services, Kannod</strong><div>MP Tender Live Dashboard · Tender Details</div><a href="https://tenders.codinglms.xyz/">tenders.codinglms.xyz</a></div></div>
+  <div id="tenderDetailContent" aria-live="polite"></div><div class="detail-print-footer">SAR Digital Services, Kannod · <a href="https://tenders.codinglms.xyz/">tenders.codinglms.xyz</a><br>Informational copy — verify details on the official MP Tenders portal before bidding.</div>
 </section>
 <main class="main-area" id="tenderDashboardMain">
 
@@ -3361,10 +3386,13 @@ function detailRoute(){
 }
 
 const tenderDashboardTitle=document.title;
+$("tenderDetailPrint").addEventListener("click",()=>window.print());
+$("detailPrintLogo").src=document.querySelector(".brand-logo").src;
 let tenderRecordLoadState="loading";
 
 function renderTenderDetails(state=tenderRecordLoadState){
   const id=detailRoute();
+  document.body.classList.toggle("printing-tender-detail",Boolean(id));
   if(!id){
     $("tenderDashboardMain").hidden=false;
     $("tenderDetailPage").hidden=true;
@@ -3378,6 +3406,7 @@ function renderTenderDetails(state=tenderRecordLoadState){
   const target=$("tenderDetailContent");
   document.title=id+" · MP Tender Live Dashboard";
   const row=allTenders.find(record=>clean(record["Tender ID"]).toUpperCase()===id);
+  $("tenderDetailPrint").disabled=!row;
   if(!row){
     const message={loading:"Loading tender details…",error:"Tender data could not be loaded. Refresh this page to retry."};
     target.innerHTML=`<h1>${id}</h1><p>${message[state]||"This Tender ID is unavailable in the currently published dashboard data."}</p>`;
