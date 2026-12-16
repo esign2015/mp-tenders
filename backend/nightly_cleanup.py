@@ -99,6 +99,17 @@ def plan(files, now, audit, previous, only_retired=False):
     remove = {tid for tid, rows in groups.items() if tid not in protected
               and (not only_retired or tid in retired)
               and eligible(rows, now, audit.get('revisions', {}).get(tid), tid in retired)}
+    # Cancellation/retender retention is independent of technical opening.
+    if not only_retired:
+        for tid, rows in groups.items():
+            if tid in protected:
+                continue
+            terminal = [r for r in rows if re.search('cancel|re.?tender|withdraw', str(r.get('Status') or r.get('Tender Status')), re.I)]
+            if not terminal or len(terminal) != len(rows):
+                continue
+            stamps = [parse_dt(r.get('Cancellation Date') or r.get('Retender Date') or r.get('Status First Observed')) for r in terminal]
+            if all(stamps) and all((now.astimezone(IST).date()-t.astimezone(IST).date()).days >= 30 for t in stamps):
+                remove.add(tid)
     retired.difference_update(groups.keys() - remove)
     report = dict(status='completed', policy=POLICY, cleaned_at=now.isoformat(), files={},
                   removed=len(remove), retired_tender_ids=sorted(retired | remove))
