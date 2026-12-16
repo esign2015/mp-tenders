@@ -1074,6 +1074,26 @@ def collector_download_excel():
         buckets["Latest Run - Unsynced"] = list(pending.values())
         columns += [key for key in dict.fromkeys(key for row in pending.values() for key in row) if key not in columns]
 
+    # Combined view retains published details when a local capture is sparse.
+    combined = {tid: dict(row, **{"Export Source": "Dashboard", "Sync Status": "Published"}) for tid, row in observed.items()}
+    placeholders = {"", "na", "n/a", "none", "null", "-", "—", "checking...", "pending", "not yet available"}
+    for tid, incoming in pending.items():
+        base = combined.setdefault(tid, {})
+        for key, value in incoming.items():
+            if key in ("Export Category", "Exported At", "Export Source", "Sync Status"):
+                continue
+            if str(value).strip().lower() in placeholders:
+                continue
+            if str(base.get(key, "")).strip().lower() in placeholders:
+                base[key] = value
+        base["Export Source"] = "Dashboard + Local" if tid in observed else "Collector local storage"
+        base["Sync Status"] = incoming["Sync Status"]
+        base["Export Category"] = "Combined"
+    for key in ("Export Source", "Sync Status"):
+        if key not in columns:
+            columns.append(key)
+    buckets["Combined"] = list(combined.values())
+
     workbook = Workbook()
     workbook.remove(workbook.active)
     for name, rows in buckets.items():
