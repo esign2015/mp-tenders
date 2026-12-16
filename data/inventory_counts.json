@@ -2,13 +2,13 @@
   "policy_version": "official-portal-v1",
   "live_verification": {
     "status": "mismatch",
-    "checked_at": "2026-12-16T11:36:22.325684+05:30",
+    "checked_at": "2026-12-16T12:13:52.183366+05:30",
     "snapshot_at": "2026-12-16T11:36:03.593885+05:30",
     "inventory_source": "cached-snapshot",
     "portal_tender_count": 5600,
-    "verified_unique_ids": 5564,
+    "verified_unique_ids": 5555,
     "dashboard_live_count": 2723,
-    "closed_or_cancelled_count": 578,
+    "closed_or_cancelled_count": 569,
     "excluded_master_only_live_count": 1181,
     "excluded_master_only_live_ids": [
       "2024_UAD_351587_5",
@@ -3462,6 +3462,9 @@
     "errors": [
       "Organisation count mismatch: Madhya Pradesh Power Generating Company Limited",
       "Organisation count mismatch: Madhya Pradesh State Mining Corporation Ltd",
+      "Organisation count mismatch: MP Forest Department",
+      "Organisation count mismatch: MP Police",
+      "Organisation count mismatch: MP Power Transmission Co. Ltd.",
       "Awaiting a verified portal inventory",
       "Portal total and unique Tender IDs differ",
       "Verified Tender IDs have missing or invalid closing dates"
@@ -3469,12 +3472,12 @@
     "counts_match": false,
     "overnight_policy": "Keep verified inventory from 19:00 through 09:00; replace only with a new verified copy"
   },
-  "updated_at": "2026-12-16T06:06:23.235479+00:00",
+  "updated_at": "2026-12-16T06:43:53.644120+00:00",
   "snapshot_at": "2026-12-12T13:14:19.855+05:30",
   "organisation_count": 92,
   "portal_tender_count": 5600,
-  "copied_tenders": 5564,
-  "detail_complete": 1558,
+  "copied_tenders": 5555,
+  "detail_complete": 1549,
   "detail_failed": 0,
   "detail_skipped": 0,
   "detail_pending": 4006,
@@ -4144,8 +4147,8 @@
       "serial": "61",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 81,
-      "copied_tenders": 81,
-      "detail_complete": 15,
+      "copied_tenders": 74,
+      "detail_complete": 8,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 66
@@ -4188,8 +4191,8 @@
       "serial": "65",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 47,
-      "copied_tenders": 47,
-      "detail_complete": 9,
+      "copied_tenders": 46,
+      "detail_complete": 8,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 38
@@ -4210,8 +4213,8 @@
       "serial": "67",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 42,
-      "copied_tenders": 42,
-      "detail_complete": 13,
+      "copied_tenders": 41,
+      "detail_complete": 12,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 29
@@ -4492,7 +4495,7 @@
       "detail_pending": 19
     }
   ],
-  "organisation_count_mismatches": 2,
+  "organisation_count_mismatches": 5,
   "legacy_verification_pending": 1069,
   "missing_district_count": 2445,
   "missing_district_ids": [
@@ -6942,7 +6945,7 @@
     "2026_WRD_551006_1",
     "2026_WRD_551010_1"
   ],
-  "known_pincode_count": 254,
+  "known_pincode_count": 253,
   "department_count": 197,
   "missing_pincode_count": 2936,
   "missing_pincode_ids": [
