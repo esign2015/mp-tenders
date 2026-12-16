@@ -993,8 +993,8 @@ def collector_download_excel():
     except (requests.RequestException, UnicodeError, StopIteration, csv.Error, ValueError) as exc:
         app.logger.warning("Collector Excel remote CSV unavailable: %s", type(exc).__name__)
         try:
-            with CSV_FILE.open(encoding="utf-8-sig", newline="") as local:
-                parsed = csv.reader(local)
+            with CSV_FILE.open(encoding="utf-8-sig", newline="") as fallback_csv:
+                parsed = csv.reader(fallback_csv)
                 headers = next(parsed)
                 data_rows = list(parsed)
             if "Tender ID" not in headers:
