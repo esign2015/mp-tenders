@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-17T06:23:55.321592+00:00",
   "success": 1770,
-  "failed": 171,
+  "failed": 205,
   "success_ids": [
     "2025_DHS_463805_2",
     "2025_MPPGC_409217_2",
@@ -1934,12 +1934,46 @@
     "2026_UAD_548432_1",
     "2026_UAD_548433_1",
     "2026_UAD_548434_1",
+    "2026_UAD_548435_1",
+    "2026_UAD_548436_1",
+    "2026_UAD_548437_1",
+    "2026_UAD_548438_1",
+    "2026_UAD_548439_1",
+    "2026_UAD_548440_1",
+    "2026_UAD_548441_1",
+    "2026_UAD_548442_1",
+    "2026_UAD_548443_1",
+    "2026_UAD_548444_1",
     "2026_UAD_548459_1",
     "2026_UAD_548460_1",
     "2026_UAD_548461_1",
     "2026_UAD_548462_1",
     "2026_UAD_548731_1",
     "2026_UAD_548732_1",
+    "2026_UAD_549504_1",
+    "2026_UAD_549506_1",
+    "2026_UAD_549508_1",
+    "2026_UAD_549509_1",
+    "2026_UAD_549517_1",
+    "2026_UAD_549518_1",
+    "2026_UAD_549583_1",
+    "2026_UAD_549595_1",
+    "2026_UAD_549611_1",
+    "2026_UAD_550261_1",
+    "2026_UAD_550325_1",
+    "2026_UAD_550327_1",
+    "2026_UAD_550327_2",
+    "2026_UAD_550334_1",
+    "2026_UAD_550832_1",
+    "2026_UAD_550832_2",
+    "2026_UAD_550832_3",
+    "2026_UAD_550832_4",
+    "2026_UAD_550832_5",
+    "2026_UAD_550832_6",
+    "2026_UAD_550832_7",
+    "2026_UAD_550999_1",
+    "2026_UAD_550999_2",
+    "2026_UAD_550999_3",
     "2026_UAD_551181_1",
     "2026_UAD_551182_1",
     "2026_UAD_551183_1",
@@ -5403,16 +5437,6 @@
     "2026_UAD_548410_1",
     "2026_UAD_548418_1",
     "2026_UAD_548420_1",
-    "2026_UAD_548435_1",
-    "2026_UAD_548436_1",
-    "2026_UAD_548437_1",
-    "2026_UAD_548438_1",
-    "2026_UAD_548439_1",
-    "2026_UAD_548440_1",
-    "2026_UAD_548441_1",
-    "2026_UAD_548442_1",
-    "2026_UAD_548443_1",
-    "2026_UAD_548444_1",
     "2026_UAD_548449_1",
     "2026_UAD_548457_1",
     "2026_UAD_548476_1",
@@ -5669,24 +5693,15 @@
     "2026_UAD_549490_1",
     "2026_UAD_549491_1",
     "2026_UAD_549492_1",
-    "2026_UAD_549504_1",
-    "2026_UAD_549506_1",
-    "2026_UAD_549508_1",
-    "2026_UAD_549509_1",
-    "2026_UAD_549517_1",
-    "2026_UAD_549518_1",
     "2026_UAD_549527_1",
     "2026_UAD_549528_1",
     "2026_UAD_549559_1",
     "2026_UAD_549566_1",
     "2026_UAD_549578_1",
-    "2026_UAD_549583_1",
     "2026_UAD_549585_1",
     "2026_UAD_549592_1",
-    "2026_UAD_549595_1",
     "2026_UAD_549598_1",
     "2026_UAD_549599_1",
-    "2026_UAD_549611_1",
     "2026_UAD_549614_1",
     "2026_UAD_549651_1",
     "2026_UAD_549677_1",
@@ -5920,8 +5935,6 @@
     "2026_UAD_550320_1",
     "2026_UAD_550320_2",
     "2026_UAD_550320_3",
-    "2026_UAD_550327_1",
-    "2026_UAD_550327_2",
     "2026_UAD_550382_1",
     "2026_UAD_550382_2",
     "2026_UAD_550382_3",
@@ -6042,13 +6055,6 @@
     "2026_UAD_550827_1",
     "2026_UAD_550829_1",
     "2026_UAD_550831_1",
-    "2026_UAD_550832_1",
-    "2026_UAD_550832_2",
-    "2026_UAD_550832_3",
-    "2026_UAD_550832_4",
-    "2026_UAD_550832_5",
-    "2026_UAD_550832_6",
-    "2026_UAD_550832_7",
     "2026_UAD_550832_8",
     "2026_UAD_550834_1",
     "2026_UAD_550838_1",
@@ -6092,9 +6098,6 @@
     "2026_UAD_550996_2",
     "2026_UAD_550996_3",
     "2026_UAD_550996_4",
-    "2026_UAD_550999_1",
-    "2026_UAD_550999_2",
-    "2026_UAD_550999_3",
     "2026_UAD_551002_1",
     "2026_UAD_551016_1",
     "2026_UAD_551017_1",
@@ -10714,7 +10717,177 @@
       "Tender ID": "2026_UAD_548434_1",
       "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548435_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548436_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548437_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548438_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548439_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548440_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548441_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548442_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548443_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_548444_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549504_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549506_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549508_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549509_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549517_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549518_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549583_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549595_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_549611_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550261_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550325_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550327_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550327_2",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550334_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550832_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550832_2",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550832_3",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550832_4",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550832_7",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550832_6",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550832_5",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550999_2",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550999_3",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_UAD_550999_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_RESET at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-17T07:05:07.641033+00:00"
+  "updated_at": "2026-12-17T07:07:11.677359+00:00"
 }
