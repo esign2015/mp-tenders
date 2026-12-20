@@ -1181,6 +1181,18 @@ def collector_download_excel():
     return response
 
 
+@app.post("/api/collector/magic-extract")
+def collector_magic_extract():
+    from account_access import require_collector_access
+    require_collector_access(account_service.authenticate(request.headers.get("X-Collector-Session")))
+    try:
+        github_dispatch("rsp-nightly-fallback.yml")
+    except Exception as exc:
+        app.logger.warning("Magic Extract dispatch failed: %s", type(exc).__name__)
+        return jsonify(ok=False, message="Magic Extract could not start."), 502
+    return jsonify(ok=True), 202
+
+
 @app.post("/api/collector/sync")
 @app.post("/api/admin/collector-json")
 def collector_json_import():
