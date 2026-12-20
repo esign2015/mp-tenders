@@ -1,0 +1,35 @@
+name: RSP nightly detail fallback
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rsp-nightly-fallback
+  cancel-in-progress: false
+jobs:
+  fill-missing-details:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fill missing fields on the runtime branch
+        run: |
+          set -eu
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          for attempt in 1 2 3; do
+            git fetch origin refs/heads/tender-data
+            git worktree add --detach ../rsp-runtime FETCH_HEAD
+            python backend/rsp_nightly_fallback.py ../rsp-runtime/all_tenders_org_detailed.csv
+            git -C ../rsp-runtime add all_tenders_org_detailed.csv
+            if git -C ../rsp-runtime diff --cached --quiet; then exit 0; fi
+            git -C ../rsp-runtime commit -m "Fill missing MP tender details from RSP"
+            if git -C ../rsp-runtime push origin HEAD:refs/heads/tender-data; then exit 0; fi
+            git worktree remove ../rsp-runtime
+          done
+          exit 1
