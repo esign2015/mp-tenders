@@ -2670,6 +2670,16 @@ function revisedDeadline(row){
 function withdrawn(row){
   return /^(cancelled|canceled|retender|re-tender|withdrawn)$/i.test(clean(row["Status"]));
 }
+function verifiedPortalSnapshot(snapshot, rows){
+  if(snapshot?.verified !== true || !Array.isArray(snapshot.tender_ids)) return null;
+  const ids = new Set(snapshot.tender_ids.map(clean).filter(Boolean));
+  if(!ids.size || ids.size !== rows.length || ids.size !== Number(snapshot.portal_tender_count)) return null;
+  for(const row of rows){
+    if(!ids.delete(clean(row["Tender ID"])) || !parseDate(row["Closing Date"])) return null;
+  }
+  return snapshot;
+}
+
 function currentPortalAllows(row, now=Date.now()){
   if(withdrawn(row)) return false;
   if(revisedDeadline(row) && parseDate(row["Closing Date"]).getTime()>now) return true;
@@ -3310,7 +3320,7 @@ async function refreshPublishedData(){
     try{
       const portalRows = await loadOrganisationTenderCsv();
       const liveSnapshot = await loadLiveSnapshot().catch(() => null);
-      portalSnapshot = liveSnapshot || (portalRows.length ? {source:"copied-list"} : null);
+      portalSnapshot = verifiedPortalSnapshot(liveSnapshot, portalRows);
       try{
         portalTenderCountTotal = await loadPortalTenderCountTotal() || Number(liveSnapshot?.portal_tender_count||0);
       }catch(_countError){
@@ -3687,7 +3697,7 @@ async function loadData(){
     const liveSnapshot = snapshotResult.status === "fulfilled"
       ? snapshotResult.value
       : null;
-    portalSnapshot = liveSnapshot || (portalRows.length ? {source:"copied-list"} : null);
+    portalSnapshot = verifiedPortalSnapshot(liveSnapshot, portalRows);
 
     portalTenderCountTotal =
       Number(liveSnapshot?.portal_tender_count||0) ||
