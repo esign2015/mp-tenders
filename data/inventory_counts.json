@@ -2,13 +2,13 @@
   "policy_version": "official-portal-v1",
   "live_verification": {
     "status": "mismatch",
-    "checked_at": "2026-12-21T22:40:13.699547+05:30",
-    "snapshot_at": "2026-12-12T13:14:19.855+05:30",
-    "inventory_source": "copied-list",
+    "checked_at": "2026-12-21T22:40:23.867831+05:30",
+    "snapshot_at": "2026-12-21T22:40:12.265365+05:30",
+    "inventory_source": "cached-snapshot",
     "portal_tender_count": 5600,
-    "verified_unique_ids": 5600,
+    "verified_unique_ids": 5595,
     "dashboard_live_count": 1369,
-    "closed_or_cancelled_count": 1998,
+    "closed_or_cancelled_count": 1993,
     "excluded_master_only_live_count": 3613,
     "excluded_master_only_live_ids": [
       "2023_UAD_312847_8",
@@ -5862,17 +5862,19 @@
       "2026_WRD_549251_1"
     ],
     "errors": [
+      "Organisation count mismatch: Directorate Urban Administration and Development",
+      "Portal total and unique Tender IDs differ",
       "Verified Tender IDs have missing or invalid closing dates"
     ],
     "counts_match": false,
     "overnight_policy": "Keep verified inventory from 19:00 through 09:00; replace only with a new verified copy"
   },
-  "updated_at": "2026-12-21T17:10:15.245629+00:00",
+  "updated_at": "2026-12-21T17:10:24.856981+00:00",
   "snapshot_at": "2026-12-12T13:14:19.855+05:30",
   "organisation_count": 92,
   "portal_tender_count": 5600,
-  "copied_tenders": 5600,
-  "detail_complete": 1562,
+  "copied_tenders": 5595,
+  "detail_complete": 1557,
   "detail_failed": 0,
   "detail_skipped": 0,
   "detail_pending": 4038,
@@ -6124,8 +6126,8 @@
       "serial": "23",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 3481,
-      "copied_tenders": 3481,
-      "detail_complete": 1189,
+      "copied_tenders": 3476,
+      "detail_complete": 1184,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 2292
@@ -6890,7 +6892,7 @@
       "detail_pending": 19
     }
   ],
-  "organisation_count_mismatches": 0,
+  "organisation_count_mismatches": 1,
   "legacy_verification_pending": 1044,
   "missing_district_count": 2369,
   "missing_district_ids": [
