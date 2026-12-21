@@ -2,20 +2,15 @@
   "policy_version": "official-portal-v1",
   "live_verification": {
     "status": "mismatch",
-    "checked_at": "2026-12-22T00:55:06.610920+05:30",
-    "snapshot_at": "2026-12-21T22:40:12.265365+05:30",
-    "inventory_source": "cached-snapshot",
+    "checked_at": "2026-12-22T00:55:21.817374+05:30",
+    "snapshot_at": "2026-12-12T13:14:19.855+05:30",
+    "inventory_source": "copied-list",
     "portal_tender_count": 5600,
-    "verified_unique_ids": 5595,
-    "dashboard_live_count": 1369,
+    "verified_unique_ids": 5600,
+    "dashboard_live_count": 1374,
     "closed_or_cancelled_count": 1993,
-    "excluded_master_only_live_count": 3613,
+    "excluded_master_only_live_count": 3608,
     "excluded_master_only_live_ids": [
-      "2023_UAD_312847_8",
-      "2024_UAD_351587_5",
-      "2024_UAD_351589_5",
-      "2024_UAD_351590_5",
-      "2024_UAD_351591_5",
       "2024_UAD_351592_5",
       "2024_UAD_351593_5",
       "2024_UAD_351596_5",
@@ -5862,22 +5857,20 @@
       "2026_WRD_549251_1"
     ],
     "errors": [
-      "Organisation count mismatch: Directorate Urban Administration and Development",
-      "Portal total and unique Tender IDs differ",
       "Verified Tender IDs have missing or invalid closing dates"
     ],
     "counts_match": false,
     "overnight_policy": "Keep verified inventory from 19:00 through 09:00; replace only with a new verified copy"
   },
-  "updated_at": "2026-12-21T19:25:07.883265+00:00",
+  "updated_at": "2026-12-21T19:25:23.008946+00:00",
   "snapshot_at": "2026-12-12T13:14:19.855+05:30",
   "organisation_count": 92,
   "portal_tender_count": 5600,
-  "copied_tenders": 5595,
+  "copied_tenders": 5600,
   "detail_complete": 1557,
   "detail_failed": 0,
   "detail_skipped": 0,
-  "detail_pending": 4038,
+  "detail_pending": 4043,
   "organisations": [
     {
       "organisation": "Atal Indore City Transport Services Ltd - Indore",
@@ -6126,11 +6119,11 @@
       "serial": "23",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 3481,
-      "copied_tenders": 3476,
+      "copied_tenders": 3481,
       "detail_complete": 1184,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 2292
+      "detail_pending": 2297
     },
     {
       "organisation": "District Collectorate",
@@ -6892,7 +6885,7 @@
       "detail_pending": 19
     }
   ],
-  "organisation_count_mismatches": 1,
+  "organisation_count_mismatches": 0,
   "legacy_verification_pending": 1044,
   "missing_district_count": 2358,
   "missing_district_ids": [
