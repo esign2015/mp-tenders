@@ -2645,10 +2645,13 @@ function mergeCurrentPortalRows(detailedRows, portalRows){
         mergedRow[key] = value;
       }
     }
-    if(revisedDeadline(detailRow) && (!parseDate(portalRow["Closing Date"]) ||
-        parseDate(detailRow["Closing Date"]) > parseDate(portalRow["Closing Date"]))){
+    // Use the Collector's saved deadline when present, as the Telegram PDF does.
+    const detailClosing = parseDate(detailRow["Closing Date"]);
+    const portalClosing = parseDate(portalRow["Closing Date"]);
+    const collectorDeadline = clean(detailRow["Collector Updated At"]) && detailClosing;
+    if(collectorDeadline || (revisedDeadline(detailRow) && (!portalClosing || detailClosing > portalClosing))){
       mergedRow["Closing Date"] = detailRow["Closing Date"];
-      if(detailRow["Opening Date"]) mergedRow["Opening Date"] = detailRow["Opening Date"];
+      if(parseDate(detailRow["Opening Date"])) mergedRow["Opening Date"] = detailRow["Opening Date"];
     }
     return mergedRow;
   });
