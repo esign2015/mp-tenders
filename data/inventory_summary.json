@@ -2,13 +2,13 @@
   "policy_version": "official-portal-v1",
   "live_verification": {
     "status": "mismatch",
-    "checked_at": "2026-12-22T22:36:03.888190+05:30",
-    "snapshot_at": "2026-12-12T13:14:19.855+05:30",
-    "inventory_source": "copied-list",
+    "checked_at": "2026-12-22T22:38:35.003351+05:30",
+    "snapshot_at": "2026-12-22T22:38:18.137150+05:30",
+    "inventory_source": "cached-snapshot",
     "portal_tender_count": 5600,
-    "verified_unique_ids": 5600,
+    "verified_unique_ids": 5594,
     "dashboard_live_count": 1083,
-    "closed_or_cancelled_count": 2290,
+    "closed_or_cancelled_count": 2284,
     "excluded_master_only_live_count": 3889,
     "excluded_master_only_live_ids": [
       "2024_UAD_351592_5",
@@ -6132,20 +6132,25 @@
       "2026_WRD_549251_1"
     ],
     "errors": [
+      "Organisation count mismatch: Madhya Pradesh Madhya Kshetra Vidyut Vitaran Company Limited",
+      "Organisation count mismatch: Madhya Pradesh Road Development Corporation Limited",
+      "Organisation count mismatch: MP Forest Department",
+      "Organisation count mismatch: MP Power Transmission Co. Ltd.",
+      "Portal total and unique Tender IDs differ",
       "Verified Tender IDs have missing or invalid closing dates"
     ],
     "counts_match": false,
     "overnight_policy": "Keep verified inventory from 19:00 through 09:00; replace only with a new verified copy"
   },
-  "updated_at": "2026-12-22T17:06:05.403296+00:00",
+  "updated_at": "2026-12-22T17:08:36.537701+00:00",
   "snapshot_at": "2026-12-12T13:14:19.855+05:30",
   "organisation_count": 92,
   "portal_tender_count": 5600,
-  "copied_tenders": 5600,
-  "detail_complete": 1557,
+  "copied_tenders": 5594,
+  "detail_complete": 1555,
   "detail_failed": 0,
   "detail_skipped": 0,
-  "detail_pending": 4043,
+  "detail_pending": 4039,
   "organisations": [
     {
       "organisation": "Atal Indore City Transport Services Ltd - Indore",
@@ -6647,11 +6652,11 @@
       "serial": "46",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 29,
-      "copied_tenders": 29,
-      "detail_complete": 5,
+      "copied_tenders": 27,
+      "detail_complete": 4,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 24
+      "detail_pending": 23
     },
     {
       "organisation": "Madhya Pradesh Madhyam",
@@ -6735,8 +6740,8 @@
       "serial": "54",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 31,
-      "copied_tenders": 31,
-      "detail_complete": 18,
+      "copied_tenders": 30,
+      "detail_complete": 17,
       "detail_failed": 0,
       "detail_skipped": 0,
       "detail_pending": 13
@@ -6812,11 +6817,11 @@
       "serial": "61",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 81,
-      "copied_tenders": 81,
+      "copied_tenders": 80,
       "detail_complete": 7,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 74
+      "detail_pending": 73
     },
     {
       "organisation": "MP Housing and Infrastructure Development Board",
@@ -6878,11 +6883,11 @@
       "serial": "67",
       "snapshot_at": "2026-12-12T13:14:19.855+05:30",
       "portal_tender_count": 42,
-      "copied_tenders": 42,
+      "copied_tenders": 40,
       "detail_complete": 10,
       "detail_failed": 0,
       "detail_skipped": 0,
-      "detail_pending": 32
+      "detail_pending": 30
     },
     {
       "organisation": "MP State Agricultural Marketing Board",
@@ -7160,8 +7165,8 @@
       "detail_pending": 19
     }
   ],
-  "organisation_count_mismatches": 0,
-  "legacy_verification_pending": 1044,
+  "organisation_count_mismatches": 4,
+  "legacy_verification_pending": 1043,
   "missing_district_count": 2344,
   "missing_district_ids": [
     "2023_UAD_255288_17",
