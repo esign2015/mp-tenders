@@ -24,12 +24,30 @@ def count(v):
 def tid(v):
     m=TID_RE.findall(clean(v)); return m[-1] if m else ""
 
+def portal_capture_time(orgs, now, started_epoch=None):
+    """Use the portal observation, not the time a stale CSV was reconciled."""
+    from nightly_cleanup import parse_dt
+    stamps = [parse_dt(row.get("Retrieved At") or row.get("Collected At")) for row in orgs]
+    if not stamps or any(stamp is None for stamp in stamps):
+        raise ValueError("Missing portal capture timestamps")
+    observed = min(stamps)
+    if any(stamp > now for stamp in stamps) or now - observed > timedelta(hours=24):
+        raise ValueError("Portal observation is stale or in the future")
+    if started_epoch is not None and observed.timestamp() < float(started_epoch):
+        raise ValueError("Portal observation predates this scraper run")
+    return observed.astimezone(IST)
+
+
 def main():
     now=datetime.now(IST)
     orgs=read_csv(ROOT/"organisations.csv")
     current=read_csv(ROOT/"organisation_tenders.csv")
     closing=read_csv(ROOT/"data/closing_date_recovery.csv")
     if not orgs: raise RuntimeError("organisations.csv missing/empty")
+    observed_at = portal_capture_time(orgs, now, os.getenv("MP_COPY_STARTED_EPOCH"))
+    from collections import Counter
+    raw_counts = Counter(clean(r.get('Tender ID')) for r in current if clean(r.get('Tender ID')))
+    duplicate_ids = {tid: n for tid, n in raw_counts.items() if n > 1}
     by_tid={clean(r.get("Tender ID")):dict(r) for r in current if clean(r.get("Tender ID"))}
 
     def org_ids(name):
@@ -82,20 +100,26 @@ def main():
     write_csv(ROOT/"organisation_tenders.csv",output)
     portal_total=sum(count(o.get("Tender Count")) for o in orgs)
     copied_total=len({clean(r.get("Tender ID")) for r in output if clean(r.get("Tender ID"))})
-    report={"status":"verified" if not mismatches else "mismatch","snapshot_at":now.isoformat(),"portal_organisation_count":len(orgs),"portal_tender_count":portal_total,"copied_unique_tender_ids":copied_total,"organisation_mismatches":mismatches,"mismatch_count":len(mismatches),"recovered_from_mptenders_closing_14_days":sum(x["Source"].startswith("MPTenders") for x in recovery_log),"recovered_from_rsp_id_only":sum(x["Source"].startswith("RSP") for x in recovery_log),"recovery_log":recovery_log}
+    rsp_ids = sorted(clean(row.get("Tender ID")) for row in output if "RSP Tender ID recovery only" in clean(row.get("Raw Row")) or "RSP RECOVERY" in clean(row.get("Count Status")))
+    verified = not mismatches and not rsp_ids
+    report={"status":"verified" if verified else "mismatch" if mismatches else "provisional","snapshot_at":observed_at.isoformat(),"reconciled_at":now.isoformat(),"portal_organisation_count":len(orgs),"portal_tender_count":portal_total,"copied_unique_tender_ids":copied_total,"organisation_mismatches":mismatches,"mismatch_count":len(mismatches),"recovered_from_mptenders_closing_14_days":sum(x["Source"].startswith("MPTenders") for x in recovery_log),"recovered_from_rsp_id_only":sum(x["Source"].startswith("RSP") for x in recovery_log),"recovery_log":recovery_log}
+    report.update(raw_copied_rows=sum(raw_counts.values()), duplicate_rows=sum(n-1 for n in duplicate_ids.values()),
+                  duplicate_tender_ids=duplicate_ids, unverified_rsp_ids=rsp_ids)
     (ROOT/"data").mkdir(exist_ok=True)
-    # Publish the exact run-time Tender-ID inventory for the dashboard.
+    # Do not replace the last official checkpoint with a provisional or mismatched capture.
     live_ids = [clean(r.get("Tender ID")) for r in output if clean(r.get("Tender ID"))]
-    (ROOT/"data"/"live_snapshot.json").write_text(
-        json.dumps({
-            "snapshot_at": now.isoformat(),
-            "portal_tender_count": portal_total,
-            "copied_unique_tender_ids": copied_total,
-            "verified": not mismatches,
-            "tender_ids": live_ids,
-        }, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    if verified:
+        (ROOT/"data"/"live_snapshot.json").write_text(
+            json.dumps({
+                "snapshot_at": observed_at.isoformat(),
+                "reconciled_at": now.isoformat(),
+                "portal_tender_count": portal_total,
+                "copied_unique_tender_ids": copied_total,
+                "verified": True,
+                "tender_ids": live_ids,
+            }, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
     (ROOT/"data"/"run_snapshot.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -106,10 +130,10 @@ def main():
     # verified, also retire records absent from that complete inventory.
     from nightly_cleanup import cleanup
     local_now = now.astimezone(IST)
-    if not mismatches and (local_now.hour >= 19 or local_now.hour < 9):
+    if verified and (local_now.hour >= 19 or local_now.hour < 9):
         cleanup(ROOT, local_now)
     from inventory_summary import write_summary
     write_summary(ROOT)
-    if mismatches: raise SystemExit("FINAL SNAPSHOT MISMATCH")
+    if not verified: raise SystemExit("FINAL SNAPSHOT MISMATCH OR UNVERIFIED RECOVERY")
 
 if __name__=="__main__": main()

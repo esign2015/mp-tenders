@@ -4,7 +4,7 @@ from portal_fee_exceptions import verified_fee_omission
 import csv
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from nightly_cleanup import parse_dt, IST
 
@@ -17,10 +17,23 @@ def verify_live_counts(root, orgs, listed, details, now=None):
     ids = set(snapshot.get('tender_ids') or []) - {''}
     copied = {clean(row.get('Tender ID')) for row in listed} - {''}
     merged = dict(details)
+    from collections import Counter
+    raw_ids = [clean(row.get('Tender ID')) for row in listed if clean(row.get('Tender ID'))]
+    duplicates = {tid: count for tid, count in Counter(raw_ids).items() if count > 1}
     for row in listed:
         tid = clean(row.get('Tender ID'))
         if tid:
-            merged[tid] = {**details.get(tid, {}), **{key: value for key, value in row.items() if clean(value)}}
+            detail = details.get(tid, {})
+            merged[tid] = {**detail, **{key: value for key, value in row.items() if clean(value)}}
+            detail_deadline = parse_dt(detail.get('Closing Date'))
+            list_deadline = parse_dt(row.get('Closing Date'))
+            revision = bool(parse_dt(detail.get('Corrigendum Published Date')) or re.search(
+                r'extend|extension|date chang', f"{detail.get('Corrigendum','')} {detail.get('Corrigendum Type','')}", re.I))
+            if detail_deadline and (clean(detail.get('Collector Updated At')) or
+                                    (revision and (not list_deadline or detail_deadline > list_deadline))):
+                merged[tid]['Closing Date'] = detail['Closing Date']
+            if clean(detail.get('Status')):
+                merged[tid]['Status'] = detail['Status']
     portal = sum(int(re.sub(r'\D', '', clean(row.get('Tender Count'))) or 0) for row in orgs)
     organisation_errors = []
     for org in orgs:
@@ -32,21 +45,35 @@ def verify_live_counts(root, orgs, listed, details, now=None):
     # A finished copy whose every organisation and unique total match is the
     # same inventory proof used by the finalizer. A stale cached JSON must not
     # make /data disagree with the current CSV used by the dashboard/PDF.
-    trusted_copy = bool(orgs) and not organisation_errors and len(copied) == portal
+    trusted_copy = bool(orgs) and not organisation_errors and len(copied) == portal and not duplicates
     source = 'copied-list' if trusted_copy else 'cached-snapshot'
     if trusted_copy:
         ids = copied
-    future = {tid for tid, row in merged.items() if clean(row.get('Status')).lower() != 'cancelled'
+    future = {tid for tid, row in merged.items() if not re.search(r'cancel|re.?tender|withdraw', clean(row.get('Status')), re.I)
               and (closing := parse_dt(row.get('Closing Date'))) and closing > now}
     missing = ids - set(merged)
     unknown_dates = {tid for tid in ids if not parse_dt(merged.get(tid, {}).get('Closing Date'))}
     errors = list(organisation_errors)
+    if duplicates: errors.append('Copied portal CSV has duplicate Tender ID rows')
+    rsp_only = sorted({clean(row.get('Tender ID')) for row in listed
+                       if 'RSP Tender ID recovery only' in clean(row.get('Raw Row'))})
+    if rsp_only: errors.append('RSP ID-only recovery is not proof of official portal membership')
+    observed_stamps = [parse_dt(row.get('Retrieved At') or row.get('Collected At')) for row in orgs]
+    capture_at = min((stamp for stamp in observed_stamps if stamp), default=None)
+    freshness = ('fresh' if observed_stamps and all(stamp and timedelta(0) <= now-stamp <= timedelta(hours=24) for stamp in observed_stamps)
+                 else 'stale' if capture_at else 'unknown')
+    if freshness == 'stale': errors.append('Portal observation is older than 24 hours or in the future')
     if not trusted_copy and snapshot.get('verified') is not True: errors.append('Awaiting a verified portal inventory')
     if ids != copied: errors.append('Verified inventory and copied Tender IDs differ')
     if len(ids) != portal: errors.append('Portal total and unique Tender IDs differ')
     if missing: errors.append('Verified Tender IDs are missing from dashboard data')
     if unknown_dates: errors.append('Verified Tender IDs have missing or invalid closing dates')
-    return {'status': 'mismatch' if errors else 'verified', 'checked_at': now.isoformat(),
+    return {'status': 'mismatch' if errors else 'verified' if freshness == 'fresh' else 'unverified', 'checked_at': now.isoformat(),
+            'portal_freshness': freshness, 'portal_observed_at': capture_at.isoformat() if capture_at else '',
+            'copied_raw_rows': len(raw_ids), 'duplicate_rows': sum(n-1 for n in duplicates.values()),
+            'duplicate_ids': duplicates, 'unverified_rsp_ids': rsp_only, 'missing_master_ids': sorted(ids-set(details)),
+            'master_only_ids': sorted(set(details)-ids), 'master_future_count': len(future),
+            'copied_inventory_live_count': len(future & ids),
             'snapshot_at': orgs[0].get('Retrieved At', '') if trusted_copy else snapshot.get('snapshot_at', ''),
             'inventory_source': source, 'portal_tender_count': portal,
             'verified_unique_ids': len(ids), 'dashboard_live_count': len(future & ids),

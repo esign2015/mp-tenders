@@ -66,8 +66,13 @@ for org in orgs:
     if count != copied:
         org_mismatch.append({"Organisation Name":name,"Portal Count":count,"Copied Count":copied,"Difference":count-copied})
 
+from inventory_summary import verify_live_counts
+live_audit = verify_live_counts(ROOT, orgs, snapshot, master_by_id, now)
 report={
-    "status":"verified",
+    "status":live_audit["status"],
+    "portal_freshness":live_audit["portal_freshness"],
+    "snapshot_at":live_audit["portal_observed_at"],
+    "verification_errors":live_audit["errors"],
     "verified_at":now.isoformat(),
     "portal_organisation_count":len(orgs),
     "portal_tender_count":sum(int(re.sub(r"\D","",clean(o.get("Tender Count"))) or 0) for o in orgs),
@@ -76,7 +81,8 @@ report={
     "portal_ids_present_in_master":len(present),
     "portal_ids_missing_in_master":len(missing),
     "missing_tender_ids":missing[:500],
-    "live_dashboard_equivalent_count":len(present),
+    "live_dashboard_equivalent_count":live_audit["copied_inventory_live_count"],
+    "master_future_count":live_audit["master_future_count"],
     "portal_listed_with_past_closing":len(reopened),
     "past_closing_tender_ids":sorted(reopened)[:500],
     "expired_candidates_not_in_portal":len(expired_candidates),
@@ -86,7 +92,7 @@ report={
     "detail_pending":len(pending),
     "organisation_count_mismatches":len(org_mismatch),
     "organisation_mismatches":org_mismatch,
-    "counts_match": len(org_mismatch)==0 and len(missing)==0 and len(portal_ids)==sum(int(re.sub(r"\D","",clean(o.get("Tender Count"))) or 0) for o in orgs),
+    "counts_match": live_audit["status"] == "verified" and len(missing)==0,
 }
 out=ROOT/"data/evening_verification.json"
 out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")

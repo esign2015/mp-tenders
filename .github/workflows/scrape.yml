@@ -694,9 +694,11 @@ jobs:
       # Detail extraction is intentionally NOT run in this job.
       # new_tender_detail_worker starts only after this copy job succeeds.
       - name: Reconcile portal count — 3 MPTenders attempts, then RSP fallback
-        if: always()
+        # Never verify an older CSV after a failed capture.
+        if: always() && !cancelled() && steps.copy_inventory.outputs.ready == 'true'
         run: |
           set -o pipefail
+          export MP_COPY_STARTED_EPOCH="$(cat "${RUNNER_TEMP}/mp-copy-started")"
           FINAL_RC=1
           for ATTEMPT in 1 2 3; do
             echo "===== PORTAL RECONCILIATION ATTEMPT ${ATTEMPT}/3 ====="
@@ -731,13 +733,13 @@ jobs:
             fi
           done
 
-          python - <<'PY'
-          import json
+          ATTEMPTS_USED="$ATTEMPT" python - <<'PY'
+          import json, os
           from pathlib import Path
           p=Path("data/run_snapshot.json")
           if p.exists():
               d=json.loads(p.read_text(encoding="utf-8"))
-              d["mptenders_reconciliation_attempts"]=3
+              d["mptenders_reconciliation_attempts"]=int(os.environ["ATTEMPTS_USED"])
               d["rsp_fallback_used"]=bool(d.get("recovered_from_rsp_id_only",0))
               p.write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding="utf-8")
           PY

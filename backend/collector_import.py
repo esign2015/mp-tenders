@@ -17,7 +17,7 @@ from inventory_summary import detail_complete
 from nightly_cleanup import parse_dt, IST, POLICY, timed
 
 SHEETS = ("Active Tenders", "Corrigendum", "Organisation Counts", "Page Checks")
-FIELDS = set(("Run ID|Run Started At|Run From|Run To|Run Phase|Run Baseline|Run Scanned|Run Rows Read|Run Duplicate Rows|Run Published Min|Run Published Max|Portal Active Total|Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
+FIELDS = set(("Run ID|Run Started At|Run From|Run To|Run Phase|Run Baseline|Run Scanned|Run Rows Read|Run Expected Rows|Run Duplicate Rows|Run Published Min|Run Published Max|Portal Active Total|Cancellation Date|Corrigendum Published Date|Corrigendum Type|Corrigendum Title|Detail Checked At|Portal Serial|Tender ID|Title|Reference Number|Organisation Chain|Published Date|"
               "Opening Date|Closing Date|Tender Fee|Processing Fee|EMD Fee|PAC Amount|Pincode|"
               "Location|BOQ File Name|BOQ ZIP Name|BOQ File Name Source|Work Description|Product Category|Contract Type|Bid Validity|Detail Read|Calendar Count|Calendar Month|"
               "Collected At|Corrigendum|Organisation Name|Tender Count|Source|Last Serial|All Detail Fields|Detail Sections|Tender Documents|Cover Information|Online Bankers|Total Fee|Tender Category|Tender Type|Form of Contract|No. of Covers|Payment Mode|Tender Fee Exemption|EMD Exemption|EMD Fee Type|EMD Percentage|Period of Work|Tender Inviting Authority|Tender Inviting Authority Address|Status First Observed|Status Date Verified|Tender Status").split("|"))
@@ -132,7 +132,11 @@ def active_run_status(checks, master, prior):
         portal = int(portal) if portal.isdigit() else None
         scanned = int(scanned) if scanned.isdigit() else None
         raw_rows = entry.get("Run Rows Read", "")
-        raw_rows = int(raw_rows) if raw_rows.isdigit() else scanned
+        raw_rows = int(raw_rows) if raw_rows.isdigit() else None
+        scoped_expected = entry.get("Run Expected Rows", "")
+        scoped_expected = int(scoped_expected) if scoped_expected.isdigit() else None
+        reported_duplicates = entry.get("Run Duplicate Rows", "")
+        reported_duplicates = int(reported_duplicates) if reported_duplicates.isdigit() else None
         duplicates = raw_rows - scanned if raw_rows is not None and scanned is not None else None
         covered = sum(
             1 for row in live if (published := parse_dt(row.get("Published Date")))
@@ -153,8 +157,10 @@ def active_run_status(checks, master, prior):
         # The portal counts rows and the dashboard stores one record per ID.
         count_matches = (
             portal is not None and portal > 0 and duplicates is not None and duplicates >= 0
+            and (reported_duplicates is None or reported_duplicates == duplicates)
             and (raw_rows == portal and scanned == len(live) if not from_day
-                 else portal - len(live) in {0, duplicates})
+                 else scoped_expected is not None and raw_rows == scoped_expected
+                      and portal - len(live) in {0, duplicates})
         )
         matches = count_matches and scanned == covered and valid_window
         state = phase
@@ -165,7 +171,8 @@ def active_run_status(checks, master, prior):
             "recorded_at": finished.isoformat(), "from": entry.get("Run From", ""),
             "to": entry.get("Run To", ""), "publish_min": entry.get("Run Published Min", ""),
             "publish_max": entry.get("Run Published Max", ""), "portal": portal,
-            "scanned": scanned, "rows_read": raw_rows, "duplicate_rows": duplicates, "dashboard": len(live), "dashboard_in_range": covered, "state": state,
+            "scanned": scanned, "rows_read": raw_rows, "expected_window_rows": scoped_expected if from_day else portal,
+            "duplicate_rows": duplicates, "dashboard": len(live), "dashboard_in_range": covered, "state": state,
             "count_gap": None if portal is None else portal-len(live),
             "unexplained_gap": None if portal is None or duplicates is None else portal-len(live)-duplicates,
             "window_verified": valid_window,

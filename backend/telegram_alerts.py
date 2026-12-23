@@ -532,10 +532,17 @@ def report_freshness_note(root, rows, now, scraper_result):
     latest = audit.get("latest_active_run") or {}
     collector_verified = (verified.get("state") == "verified" and recent(verified.get("recorded_at"))
                           and latest.get("id") == verified.get("id") and latest.get("state") == "verified")
-    snapshot_verified = snapshot.get("verified") is True and recent(snapshot.get("snapshot_at"))
+    # A recent finalizer timestamp is not evidence of a recent portal fetch.
+    try:
+        with (Path(root) / 'organisations.csv').open(encoding='utf-8-sig', newline='') as stream:
+            observed = [row.get('Retrieved At') or row.get('Collected At') for row in csv.DictReader(stream)]
+    except OSError:
+        observed = []
+    snapshot_verified = (snapshot.get("verified") is True and recent(snapshot.get("snapshot_at"))
+                         and bool(observed) and all(recent(value) for value in observed))
     fresh = any(recent(row.get("Collector Updated At")) or recent(row.get("Tested At")) for row in rows)
     print(f"Report freshness: scraper={scraper_result!r}, collector_verified={collector_verified}, snapshot_verified={snapshot_verified}, recent_rows={fresh}")
-    if collector_verified or snapshot_verified or scraper_result == "success":
+    if collector_verified or snapshot_verified:
         return ""
     if fresh:
         return "ℹ️ नवीनतम उपलब्ध डेटा के आधार पर सूची; सभी टेंडर का मिलान अभी पूरा नहीं हुआ है।\n"
@@ -586,6 +593,10 @@ def send_report(token, chat_id, mode, report, rows, published_rows, now, footer)
     report_date = today + timedelta(days=1) if report == "closing_tomorrow" else today
     filename = f"MP_Tenders_{english.replace(' ', '_')}_{report_date.strftime('%d-%m-%Y')}.pdf"
     pdf = make_pdf(selected, filename, title, total_available=len(published_rows if report == "new_last_3_days" else rows), filter_detail=english, filter_live=False)
+    # Generated manifest; scheduled delivery logs a separate confirmed receipt.
+    print('Report manifest: ' + json.dumps({'report': report, 'as_of': now.isoformat(),
+        'source_collection_time': source_time, 'count': len(selected),
+        'tender_ids': [clean(r.get('Tender ID')) for r in selected]}, ensure_ascii=False), flush=True)
     telegram_document(token, chat_id, pdf, message)
 
 
