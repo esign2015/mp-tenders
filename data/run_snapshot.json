@@ -1,6 +1,6 @@
 {
-  "status": "verified",
-  "snapshot_at": "2026-12-23T22:22:33.001427+05:30",
+  "status": "stale_unverified",
+  "snapshot_at": "2026-12-12T13:14:19.855000+05:30",
   "portal_organisation_count": 92,
   "portal_tender_count": 5600,
   "copied_unique_tender_ids": 5600,
@@ -10,5 +10,8 @@
   "recovered_from_rsp_id_only": 0,
   "recovery_log": [],
   "mptenders_reconciliation_attempts": 3,
-  "rsp_fallback_used": false
+  "rsp_fallback_used": false,
+  "previous_verification_timestamp": "2026-12-23T22:22:33.001427+05:30",
+  "verification_corrected_at": "2026-12-23T17:32:33.601Z",
+  "verification_error": "False fresh verification: 23-Dec-2026 scraper and closing-date recovery failed; inventory observation is stale. Tender IDs preserved; official re-collection required."
 }
