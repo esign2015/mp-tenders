@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2026-12-29T08:38:45.606418+00:00",
   "success": 1832,
-  "failed": 3,
+  "failed": 10,
   "success_ids": [
     "2025_DHS_463805_2",
     "2025_MPPGC_409217_2",
@@ -1850,7 +1850,14 @@
   "failed_ids": [
     "2025_MPPGC_458982_2",
     "2026_DME_553002_1",
-    "2026_MPPGC_512361_1"
+    "2026_MPPGC_512361_1",
+    "2026_MPPGC_527639_1",
+    "2026_MPPGC_535827_1",
+    "2026_MPPGC_539821_1",
+    "2026_MPPGC_540767_1",
+    "2026_MPPGC_540771_1",
+    "2026_MPPGC_542275_1",
+    "2026_MPPMC_550707_1"
   ],
   "skipped_ids": [],
   "pending_ids": [
@@ -3004,7 +3011,6 @@
     "2026_MPPGC_526104_2",
     "2026_MPPGC_526443_2",
     "2026_MPPGC_527565_1",
-    "2026_MPPGC_527639_1",
     "2026_MPPGC_527673_1",
     "2026_MPPGC_527983_1",
     "2026_MPPGC_528700_1",
@@ -3039,7 +3045,6 @@
     "2026_MPPGC_535635_1",
     "2026_MPPGC_535654_1",
     "2026_MPPGC_535822_1",
-    "2026_MPPGC_535827_1",
     "2026_MPPGC_535833_1",
     "2026_MPPGC_535843_1",
     "2026_MPPGC_535853_1",
@@ -3079,7 +3084,6 @@
     "2026_MPPGC_539366_1",
     "2026_MPPGC_539417_1",
     "2026_MPPGC_539630_1",
-    "2026_MPPGC_539821_1",
     "2026_MPPGC_539936_1",
     "2026_MPPGC_539949_1",
     "2026_MPPGC_539968_1",
@@ -3094,8 +3098,6 @@
     "2026_MPPGC_540236_1",
     "2026_MPPGC_540288_1",
     "2026_MPPGC_540295_1",
-    "2026_MPPGC_540767_1",
-    "2026_MPPGC_540771_1",
     "2026_MPPGC_541279_1",
     "2026_MPPGC_541352_1",
     "2026_MPPGC_541588_1",
@@ -3113,7 +3115,6 @@
     "2026_MPPGC_542092_1",
     "2026_MPPGC_542180_1",
     "2026_MPPGC_542273_1",
-    "2026_MPPGC_542275_1",
     "2026_MPPGC_542276_1",
     "2026_MPPGC_542277_1",
     "2026_MPPGC_542605_1",
@@ -3407,7 +3408,6 @@
     "2026_MPPMC_543951_1",
     "2026_MPPMC_550053_1",
     "2026_MPPMC_550472_1",
-    "2026_MPPMC_550707_1",
     "2026_MPPMC_550782_1",
     "2026_MPPMC_551473_1",
     "2026_MPPMC_552148_1",
@@ -12330,7 +12330,42 @@
       "Tender ID": "2026_MPPGC_512361_1",
       "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_527639_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_539821_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_535827_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_542275_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_540767_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPGC_540771_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPPMC_550707_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2026-12-29T10:08:53.369305+00:00"
+  "updated_at": "2026-12-29T10:10:57.377221+00:00"
 }
