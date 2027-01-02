@@ -12,7 +12,7 @@
   "batch_complete": 0,
   "started_at": "2027-01-02T02:46:55.937174+00:00",
   "success": 1832,
-  "failed": 182,
+  "failed": 195,
   "success_ids": [
     "2025_DHS_463805_2",
     "2025_MPPGC_409217_2",
@@ -1848,10 +1848,18 @@
     "2026_WRD_550544_1"
   ],
   "failed_ids": [
+    "2026_BU_553524_1",
     "2026_COSK_558601_1",
     "2026_DGPCS_554841_1",
     "2026_DME_516392_4",
+    "2026_DME_546473_2",
+    "2026_EXCIS_554128_1",
+    "2026_EXCIS_556260_1",
+    "2026_EXCIS_556262_1",
     "2026_EXCIS_558513_1",
+    "2026_EXCIS_559053_1",
+    "2026_EXCIS_559054_1",
+    "2026_GVMP_558671_1",
     "2026_HED_556358_1",
     "2026_HED_557195_1",
     "2026_MADHY_553024_1",
@@ -1861,6 +1869,8 @@
     "2026_MMPSU_552751_1",
     "2026_MPFD_553297_1",
     "2026_MPFD_556816_1",
+    "2026_MPFD_556853_1",
+    "2026_MPHC_553505_1",
     "2026_MPMSU_556132_1",
     "2026_MPPGC_552984_1",
     "2026_MPPHC_554899_1",
@@ -1927,6 +1937,9 @@
     "2026_RES_552787_1",
     "2026_RES_552788_1",
     "2026_RES_552875_1",
+    "2026_RES_553249_1",
+    "2026_RES_553250_1",
+    "2026_RES_553253_1",
     "2026_RES_554749_1",
     "2026_RES_554751_1",
     "2026_RES_554752_1",
@@ -2155,7 +2168,6 @@
     "2026_AVOMT_553525_1",
     "2026_AVOMT_554582_1",
     "2026_AVOMT_555882_1",
-    "2026_BU_553524_1",
     "2026_BU_553682_1",
     "2026_BU_553683_1",
     "2026_BU_553685_1",
@@ -2557,7 +2569,6 @@
     "2026_DME_543542_3",
     "2026_DME_544836_2",
     "2026_DME_545069_2",
-    "2026_DME_546473_2",
     "2026_DME_548802_1",
     "2026_DME_548991_1",
     "2026_DME_550094_1",
@@ -2793,7 +2804,6 @@
     "2026_EXCIS_553599_1",
     "2026_EXCIS_553912_1",
     "2026_EXCIS_553912_2",
-    "2026_EXCIS_554128_1",
     "2026_EXCIS_554140_1",
     "2026_EXCIS_554159_1",
     "2026_EXCIS_554561_1",
@@ -2826,8 +2836,6 @@
     "2026_EXCIS_556141_1",
     "2026_EXCIS_556141_2",
     "2026_EXCIS_556182_1",
-    "2026_EXCIS_556260_1",
-    "2026_EXCIS_556262_1",
     "2026_EXCIS_556350_1",
     "2026_EXCIS_556858_1",
     "2026_EXCIS_556905_1",
@@ -2840,8 +2848,6 @@
     "2026_EXCIS_558437_7",
     "2026_EXCIS_558911_1",
     "2026_EXCIS_558923_1",
-    "2026_EXCIS_559053_1",
-    "2026_EXCIS_559054_1",
     "2026_EXCIS_559241_1",
     "2026_EXCIS_559309_1",
     "2026_EXCIS_559677_1",
@@ -2859,7 +2865,6 @@
     "2026_GEOMN_557191_1",
     "2026_GHMCH_550989_1",
     "2026_GHMCH_551000_1",
-    "2026_GVMP_558671_1",
     "2026_HCDDM_553022_1",
     "2026_HED_542467_3",
     "2026_HED_543504_2",
@@ -3280,7 +3285,6 @@
     "2026_MPFD_556516_1",
     "2026_MPFD_556577_1",
     "2026_MPFD_556691_1",
-    "2026_MPFD_556853_1",
     "2026_MPFD_556964_1",
     "2026_MPFD_557039_1",
     "2026_MPFD_557040_1",
@@ -3328,7 +3332,6 @@
     "2026_MPHC_553196_1",
     "2026_MPHC_553220_1",
     "2026_MPHC_553410_1",
-    "2026_MPHC_553505_1",
     "2026_MPHC_553575_1",
     "2026_MPHC_553614_1",
     "2026_MPHC_554719_1",
@@ -5954,9 +5957,6 @@
     "2026_RES_553053_1",
     "2026_RES_553139_1",
     "2026_RES_553181_1",
-    "2026_RES_553249_1",
-    "2026_RES_553250_1",
-    "2026_RES_553253_1",
     "2026_RES_553257_1",
     "2026_RES_553354_1",
     "2026_RES_553716_1",
@@ -14861,7 +14861,72 @@
       "Tender ID": "2026_MPP_553020_1",
       "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
       "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_EXCIS_554128_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPFD_556853_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_MPHC_553505_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_RES_553249_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_RES_553250_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_DME_546473_2",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_BU_553524_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_RES_553253_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_EXCIS_556260_1",
+      "error": "Error: Page.goto: net::ERR_DNS_NO_MATCHING_SUPPORTED_ALPN at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_EXCIS_556262_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_EXCIS_559053_1",
+      "error": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_EXCIS_559054_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
+    },
+    {
+      "Tender ID": "2026_GVMP_558671_1",
+      "error": "Error: Page.goto: net::ERR_CONNECTION_TIMED_OUT at https://mptenders.gov.in/nicgep/app\nCall log:\n  - navigating to \"https://mptenders.gov.in/nicgep/app\", waiting until \"domcontentloaded\"\n",
+      "retry_pass": true
     }
   ],
-  "updated_at": "2027-01-02T04:46:54.371518+00:00"
+  "updated_at": "2027-01-02T04:49:05.324746+00:00"
 }
